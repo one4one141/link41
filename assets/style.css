@@ -153,3 +153,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
  .shell:not(.signed-in) .landing-bottom-cta .primary-btn{width:100%}
  .shell:not(.signed-in) footer{padding-top:20px}
 }
+
+/* Keep marketing-only elements out of the signed-in workspace */
+.marketing-links{display:none}
+.shell.signed-in #view-home>.landing-features{display:none}
