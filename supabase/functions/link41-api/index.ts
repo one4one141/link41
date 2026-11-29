@@ -19,7 +19,7 @@ Deno.serve(async (req) => {
   if (!projectUrl || !serviceKey) return reply({ error: "Server is not configured" }, 500);
   const db = createClient(projectUrl, serviceKey, { auth: { persistSession: false } });
 
-  async function signedInUser(): Promise<{ id: string } | null> {
+  async function signedInUser(): Promise<{ id: string; email?: string } | null> {
     const authHeader = req.headers.get("Authorization") || "";
     const token = authHeader.replace(/^Bearer\s+/i, "");
     const anonKey = req.headers.get("apikey") || "";
@@ -27,7 +27,7 @@ Deno.serve(async (req) => {
     const authClient = createClient(projectUrl, anonKey, { auth: { persistSession: false }, global: { headers: { Authorization: `Bearer ${token}` } } });
     const { data, error } = await authClient.auth.getUser(token);
     if (error || !data.user) return null;
-    return { id: data.user.id };
+    return { id: data.user.id, email: data.user.email || undefined };
   }
 
   async function getPlan(userId: string): Promise<string> {
@@ -65,6 +65,63 @@ Deno.serve(async (req) => {
       const { count, error } = await db.from("link41_links").select("id", { count: "exact", head: true }).eq("user_id", user.id).eq("is_active", true);
       if (error) throw error;
       return reply({ plan, activeLinks: count || 0, linkLimit: plan === "pro" ? null : FREE_LINK_LIMIT, proPrice: "£4.99" });
+    }
+
+    if (action === "checkout" || action === "billing_portal") {
+      if (plan === "pro" && action === "checkout") return reply({ error: "Your Link41 Pro subscription is already active." }, 409);
+      const stripeKey = Deno.env.get("STRIPE_SECRET_KEY");
+      const priceId = Deno.env.get("STRIPE_PRICE_ID");
+      const siteUrl = (Deno.env.get("SITE_URL") || "https://one4one141.github.io/link41").replace(/\\/$/, "");
+      if (!stripeKey) return reply({ error: "Stripe is not configured on the server." }, 500);
+      const { data: profile, error: profileError } = await db.from("link41_profiles")
+        .select("stripe_customer_id").eq("user_id", user.id).maybeSingle();
+      if (profileError) throw profileError;
+      let customerId = profile?.stripe_customer_id || null;
+      const stripeRequest = async (path: string, params: URLSearchParams) => {
+        const response = await fetch("https://api.stripe.com/v1/" + path, {
+          method: "POST",
+          headers: { "Authorization": "Bearer " + stripeKey, "Content-Type": "application/x-www-form-urlencoded" },
+          body: params.toString()
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result?.error?.message || "Stripe request failed.");
+        return result;
+      };
+      if (!customerId && user.email) {
+        const customer = await stripeRequest("customers", new URLSearchParams({
+          email: user.email,
+          "metadata[supabase_user_id]": user.id
+        }));
+        customerId = customer.id;
+        const { error } = await db.from("link41_profiles").upsert({
+          user_id: user.id, stripe_customer_id: customerId
+        }, { onConflict: "user_id" });
+        if (error) throw error;
+      }
+      if (action === "billing_portal") {
+        if (!customerId) return reply({ error: "No billing account was found for this user." }, 404);
+        const portal = await stripeRequest("billing_portal/sessions", new URLSearchParams({
+          customer: customerId,
+          return_url: siteUrl + "/#pricing"
+        }));
+        return reply({ url: portal.url });
+      }
+      if (!priceId) return reply({ error: "The Link41 Pro price is not configured on the server." }, 500);
+      const params = new URLSearchParams({
+        mode: "subscription",
+        "line_items[0][price]": priceId,
+        "line_items[0][quantity]": "1",
+        success_url: siteUrl + "/?checkout=success#pricing",
+        cancel_url: siteUrl + "/#pricing",
+        "client_reference_id": user.id,
+        "metadata[supabase_user_id]": user.id,
+        "subscription_data[metadata][supabase_user_id]": user.id,
+        "allow_promotion_codes": "false"
+      });
+      if (customerId) params.set("customer", customerId);
+      else if (user.email) params.set("customer_email", user.email);
+      const session = await stripeRequest("checkout/sessions", params);
+      return reply({ url: session.url });
     }
 
     if (action === "create") {

@@ -29,8 +29,8 @@ function updatePlanUI(){
  $('#plan-usage').textContent=pro?planInfo.activeLinks+' active links · Unlimited':planInfo.activeLinks+' of 25 active links used';
  $('#plan-hint').textContent=pro?'Your Pro features are active.':'Create up to 25 links for free.';
  $('#plan-strip').classList.toggle('pro-plan-strip',pro);
- $('#upgrade-btn').textContent=pro?'You are on Pro':'Upgrade to Pro · £4.99/month';
- $('#upgrade-btn').disabled=pro;
+ $('#upgrade-btn').textContent=pro?'Manage subscription':'Upgrade to Pro · £4.99/month';
+ $('#upgrade-btn').disabled=false;
 }
 function showView(view){
  const valid=['home','links','analytics','pricing'].includes(view)?view:'home';
@@ -142,8 +142,19 @@ async function loadAnalytics(){
 }
 $('#analytics-range').addEventListener('change',loadAnalytics);
 $('#free-plan-btn').onclick=()=>currentUser?toast('You are already on the Free plan.'):openAuth('signup');
-$('#upgrade-btn').onclick=()=>toast('Secure Pro checkout is not live yet. We are preparing the payment setup.');
+$('#upgrade-btn').onclick=async()=>{
+ if(!currentUser){openAuth('signin');return}
+ const btn=$('#upgrade-btn'),wasPro=planInfo.plan==='pro';
+ btn.disabled=true;btn.textContent=wasPro?'Opening billing…':'Opening secure checkout…';
+ try{
+  const data=await api({action:wasPro?'billing_portal':'checkout'});
+  if(!data.url)throw new Error('Stripe did not return a payment link.');
+  location.href=data.url;
+ }catch(err){toast(err.message||'Could not open Stripe. Please try again.');updatePlanUI()}
+ finally{btn.disabled=false}
+};
 render();showView(location.hash.slice(1)||'home');
+if(new URLSearchParams(location.search).get('checkout')==='success'){history.replaceState(null,'',location.pathname+location.hash);setTimeout(()=>toast('Thanks! We are confirming your Pro subscription.'),400)}
 async function init(){
  if(!client){toast('Link41 configuration is missing');return}
  const {data}=await client.auth.getSession();currentUser=data.session?.user||null;updateAuthUI();
