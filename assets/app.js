@@ -255,22 +255,22 @@ function parseCsv(text){
  const rows=[];let row=[],cell='',quoted=false;
  for(let i=0;i<text.length;i++){const ch=text[i],next=text[i+1];
   if(quoted){if(ch==='"'&&next==='"'){cell+='"';i++}else if(ch==='"')quoted=false;else cell+=ch}
-  else if(ch==='"')quoted=true;else if(ch===','){row.push(cell);cell=''}else if(ch==='\\n'){row.push(cell);if(row.some(v=>v.trim()))rows.push(row);row=[];cell=''}else if(ch!=='\\r')cell+=ch;
+  else if(ch==='"')quoted=true;else if(ch===','){row.push(cell);cell=''}else if(ch==='\n'){row.push(cell);if(row.some(v=>v.trim()))rows.push(row);row=[];cell=''}else if(ch!=='\r')cell+=ch;
  }
  row.push(cell);if(row.some(v=>v.trim()))rows.push(row);
  if(quoted)throw new Error('The CSV has an unfinished quoted field.');
  if(!rows.length)return [];
- const headers=rows.shift().map(v=>v.trim().toLowerCase().replace(/^\\uFEFF/,''));
+ const headers=rows.shift().map(v=>v.trim().toLowerCase().replace(/^\uFEFF/,''));
  const urlIndex=headers.findIndex(v=>['url','destination_url','destination url','long_url'].includes(v));
  const aliasIndex=headers.findIndex(v=>['alias','custom_alias','custom alias','slug'].includes(v));
  if(urlIndex<0)throw new Error('Your CSV needs a url or destination_url column.');
  return rows.map((r,i)=>({row:i+2,url:String(r[urlIndex]||'').trim(),slug:aliasIndex>=0?String(r[aliasIndex]||'').trim():'',error:''})).filter(x=>x.url||x.slug);
 }
 function renderBulkPreview(){
- const el=$('#bulk-preview'),valid=bulkRows.filter(r=>!r.error&&/^https?:\\/\\//i.test(r.url));
- const errors=bulkRows.filter(r=>r.error||!/^https?:\\/\\//i.test(r.url));
+ const el=$('#bulk-preview'),valid=bulkRows.filter(r=>!r.error&&/^https?:\/\//i.test(r.url));
+ const errors=bulkRows.filter(r=>r.error||!/^https?:\/\//i.test(r.url));
  el.classList.remove('hidden');
- el.innerHTML='<div class="bulk-preview-summary"><b>'+bulkRows.length+' rows found</b><span>'+valid.length+' ready · '+errors.length+' need attention</span></div><div class="bulk-preview-table"><table><thead><tr><th>Row</th><th>Destination URL</th><th>Custom alias</th><th>Status</th></tr></thead><tbody>'+bulkRows.slice(0,10).map(r=>{const error=r.error||(!/^https?:\\/\\//i.test(r.url)?'Enter an http or https URL.':'');return '<tr><td>'+r.row+'</td><td>'+escapeHtml(r.url)+'</td><td>'+escapeHtml(r.slug||'Auto')+'</td><td class="'+(error?'bulk-error':'bulk-ready')+'">'+escapeHtml(error||'Ready')+'</td></tr>'}).join('')+'</tbody></table></div>'+(bulkRows.length>10?'<small>Showing first 10 rows. All '+bulkRows.length+' rows will be checked during import.</small>':'');
+ el.innerHTML='<div class="bulk-preview-summary"><b>'+bulkRows.length+' rows found</b><span>'+valid.length+' ready · '+errors.length+' need attention</span></div><div class="bulk-preview-table"><table><thead><tr><th>Row</th><th>Destination URL</th><th>Custom alias</th><th>Status</th></tr></thead><tbody>'+bulkRows.slice(0,10).map(r=>{const error=r.error||(!/^https?:\/\//i.test(r.url)?'Enter an http or https URL.':'');return '<tr><td>'+r.row+'</td><td>'+escapeHtml(r.url)+'</td><td>'+escapeHtml(r.slug||'Auto')+'</td><td class="'+(error?'bulk-error':'bulk-ready')+'">'+escapeHtml(error||'Ready')+'</td></tr>'}).join('')+'</tbody></table></div>'+(bulkRows.length>10?'<small>Showing first 10 rows. All '+bulkRows.length+' rows will be checked during import.</small>':'');
  $('#bulk-import-count').textContent=valid.length+' links ready to import';
  $('#bulk-import-btn').disabled=!valid.length||valid.length>200;
  if(valid.length>200)$('#bulk-import-count').textContent='Maximum 200 links per CSV. Please split this file.';
@@ -280,22 +280,22 @@ $('#bulk-csv-file').addEventListener('change',async e=>{
  if(!file)return;
  if(file.size>1024*1024){setMessage($('#bulk-import-message'),'CSV files must be smaller than 1 MB.',true);return}
  try{bulkRows=parseCsv(await file.text());if(!bulkRows.length)throw new Error('No link rows were found in this CSV.');
-  bulkRows.forEach(r=>{if(!/^https?:\\/\\//i.test(r.url))r.error='Enter an http or https URL.';else if(r.url.length>2048)r.error='URL is longer than 2,048 characters.';else if(r.slug&&!/^[A-Za-z0-9_-]{3,40}$/.test(r.slug))r.error='Alias must be 3–40 letters, numbers, dashes or underscores.'});
+  bulkRows.forEach(r=>{if(!/^https?:\/\//i.test(r.url))r.error='Enter an http or https URL.';else if(r.url.length>2048)r.error='URL is longer than 2,048 characters.';else if(r.slug&&!/^[A-Za-z0-9_-]{3,40}$/.test(r.slug))r.error='Alias must be 3–40 letters, numbers, dashes or underscores.'});
   renderBulkPreview();
  }catch(err){setMessage($('#bulk-import-message'),err.message||'Could not read this CSV.',true)}
 });
-$('#bulk-sample-btn').onclick=()=>{const csv='url,alias\\nhttps://example.com/summer-sale,summer-sale\\nhttps://example.com/contact,contact-us\\n';const blob=new Blob([csv],{type:'text/csv;charset=utf-8'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='link41-bulk-import-sample.csv';a.click();URL.revokeObjectURL(a.href)};
+$('#bulk-sample-btn').onclick=()=>{const csv='url,alias\nhttps://example.com/summer-sale,summer-sale\nhttps://example.com/contact,contact-us\n';const blob=new Blob([csv],{type:'text/csv;charset=utf-8'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='link41-bulk-import-sample.csv';a.click();URL.revokeObjectURL(a.href)};
 $('#bulk-import-btn').onclick=async()=>{
- const rows=bulkRows.filter(r=>!r.error&&/^https?:\\/\\//i.test(r.url));if(!rows.length||rows.length>200)return;
+ const rows=bulkRows.filter(r=>!r.error&&/^https?:\/\//i.test(r.url));if(!rows.length||rows.length>200)return;
  const btn=$('#bulk-import-btn');btn.disabled=true;btn.textContent='Importing…';setMessage($('#bulk-import-message'),'Creating your short links…');
  try{
   const result=await api({action:'bulk_create',links:rows.map(r=>({url:r.url,slug:r.slug||undefined}))});
   const ok=result.results.filter(r=>r.success),failed=result.results.filter(r=>!r.success);
   await loadLinks();
-  const report=ok.map(r=>shortUrl(r.slug)).join('\\n');
+  const report=ok.map(r=>shortUrl(r.slug)).join('\n');
   setMessage($('#bulk-import-message'),ok.length+' links created successfully. '+failed.length+' rows failed.');
   if(failed.length){$('#bulk-import-message').textContent+=' Failed rows: '+failed.map(r=>'#'+r.row+' '+r.error).join(' · ')}
-  if(ok.length){const download=document.createElement('button');download.type='button';download.className='secondary-download bulk-results-download';download.textContent='Download created links CSV';download.onclick=()=>{const csv='row,short_url,destination_url\\n'+ok.map(r=>[r.row,shortUrl(r.slug),r.url].map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='link41-created-links.csv';a.click();URL.revokeObjectURL(a.href)};$('#bulk-import-message').appendChild(download)}
+  if(ok.length){const download=document.createElement('button');download.type='button';download.className='secondary-download bulk-results-download';download.textContent='Download created links CSV';download.onclick=()=>{const csv='row,short_url,destination_url\n'+ok.map(r=>[r.row,shortUrl(r.slug),r.url].map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='link41-created-links.csv';a.click();URL.revokeObjectURL(a.href)};$('#bulk-import-message').appendChild(download)}
   bulkRows=[];$('#bulk-csv-file').value='';$('#bulk-preview').classList.add('hidden');$('#bulk-import-count').textContent='Import complete.';
  }catch(err){setMessage($('#bulk-import-message'),err.message||'Bulk import failed. Please try again.',true)}
  finally{btn.disabled=false;btn.innerHTML='Import links <span>→</span>'}
