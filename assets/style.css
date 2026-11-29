@@ -50,3 +50,106 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
  .toast{bottom:82px;left:14px;right:14px;text-align:center}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+
+
+/* Bitly-inspired public landing page — Link41 branding */
+.marketing-brand{display:none}
+.landing-features{padding:58px 0 24px}
+.landing-section-heading{text-align:center;margin:0 auto 30px}
+.landing-section-heading .hero-kicker{color:var(--purple);margin:0 0 12px}
+.landing-section-heading h2{font:800 30px/1.15 Manrope;letter-spacing:-1.2px;margin:0;color:var(--ink)}
+.landing-section-heading p{font-size:14px;color:#7f8b9d;margin:11px 0 0}
+.landing-bottom-cta{margin-top:26px;padding:23px 26px;background:#f0efff;border:1px solid #e4e1ff;border-radius:14px;display:flex;align-items:center;justify-content:space-between;gap:18px}
+.landing-bottom-cta b,.landing-bottom-cta span{display:block}
+.landing-bottom-cta b{font:800 16px Manrope;color:var(--ink)}
+.landing-bottom-cta span{font-size:11px;color:#7e899b;margin-top:5px}
+.landing-bottom-cta .primary-btn{width:auto;white-space:nowrap}
+.hero-proof{display:flex;gap:17px;flex-wrap:wrap;margin-top:25px}
+.hero-proof span{font-size:10px;color:#68758a;font-weight:700}
+.hero-proof span: first-letter{color:#20a77a}
+.preview-card{position:relative;z-index:1;width:min(100%,430px);padding:19px;background:#fff;border:1px solid #e8eaf4;border-radius:16px;box-shadow:0 25px 70px #22245b22;transform:rotate(2deg)}
+.preview-top{height:24px;display:flex;align-items:center;gap:5px;border-bottom:1px solid #eef0f5;padding-bottom:12px}
+.preview-dot{width:6px;height:6px;border-radius:50%;background:#d9dce6}
+.preview-top small{margin-left:auto;font-size:8px;font-weight:800;letter-spacing:1px;color:#9ba5b4}
+.preview-link{display:flex;align-items:center;gap:10px;padding:17px 0;border-bottom:1px solid #eef0f5}
+.preview-icon{width:35px;height:35px;display:grid;place-items:center;border-radius:10px;background:#f0efff;color:var(--purple);font-size:20px}
+.preview-link div{min-width:0;flex:1}
+.preview-link small,.preview-metrics small{display:block;font-size:8px;letter-spacing:.7px;color:#9aa5b4;font-weight:800;margin-bottom:5px}
+.preview-link b{display:block;font-size:11px;color:#4f46b5;overflow-wrap:anywhere}
+.preview-copy{font-size:8px;font-weight:800;color:var(--purple);background:#f0efff;padding:7px;border-radius:5px}
+.preview-metrics{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:17px 0 13px}
+.preview-metrics b{display:block;font:800 20px Manrope;color:var(--ink)}
+.preview-metrics span{display:block;font-size:8px;color:#24a078;margin-top:4px}
+.preview-metrics>div:last-child span{color:#9aa5b4}
+.preview-chart{height:86px;display:flex;align-items:flex-end;gap:7px;padding:9px 5px 0;background:linear-gradient(180deg,#f9f8ff,#fff);border-radius:8px}
+.preview-chart span{flex:1;min-width:0;background:linear-gradient(180deg,#a69cff,#6c5ce7);border-radius:4px 4px 0 0;opacity:.9}
+.preview-footer{display:flex;justify-content:space-between;margin-top:9px;color:#9aa5b4;font-size:8px}
+.hero-orb{position:absolute;width:360px;height:360px;border-radius:50%;background:radial-gradient(circle,#eceaff 0%,#f7f6ff 52%,transparent 70%);right:-30px;top:-25px}
+@media(min-width:651px){
+ .shell:not(.signed-in){display:block;background:#fff}
+ .shell:not(.signed-in) .sidebar{display:none}
+ .shell:not(.signed-in) .main{margin:0;width:100%;max-width:none;padding:0 6vw 28px}
+ .shell:not(.signed-in) .topbar{height:82px;margin:0 auto;max-width:1320px;border-bottom:1px solid #f0f1f6}
+ .shell:not(.signed-in) .marketing-brand{display:flex;align-items:center;gap:10px;color:var(--ink);text-decoration:none;font:800 22px Manrope;letter-spacing:-1px}
+ .marketing-brand strong{color:var(--purple)}
+ .marketing-brand .brand-mark{width:34px;height:34px}
+ .shell:not(.signed-in) .marketing-links{display:flex;align-items:center;gap:30px;margin-left:auto;margin-right:34px}
+ .marketing-links a{font-size:12px;font-weight:700;color:#667286;text-decoration:none}
+ .marketing-links a:hover{color:var(--purple)}
+ .shell:not(.signed-in) .page-heading{display:none}
+ .shell:not(.signed-in) .topbar-actions{margin-left:0}
+ .shell:not(.signed-in) .top-action{padding:11px 18px;border:0;background:var(--purple);color:#fff;border-radius:8px}
+ .shell:not(.signed-in) .hero{max-width:1320px;margin:45px auto 0;min-height:480px;border-radius:0;background:#fff;color:var(--ink);padding:55px 4vw;align-items:center;overflow:visible}
+ .shell:not(.signed-in) .hero-copy{width:51%;position:relative;z-index:2}
+ .shell:not(.signed-in) .hero-kicker{color:var(--purple);margin-bottom:20px}
+ .shell:not(.signed-in) .hero h2{font-size:54px;line-height:1.08;letter-spacing:-2.7px;color:#17213a}
+ .shell:not(.signed-in) .hero h2 em{color:var(--purple)}
+ .shell:not(.signed-in) .hero p{max-width:510px;font-size:16px;line-height:1.65;color:#6f7c90;margin-top:19px}
+ .shell:not(.signed-in) .hero-ctas{margin-top:27px;gap:24px}
+ .shell:not(.signed-in) .hero-ctas .primary-btn{height:49px;padding:0 22px;font-size:13px}
+ .shell:not(.signed-in) .hero-secondary{color:#5f6c80;font-size:12px}
+ .shell:not(.signed-in) .hero-art{width:49%;height:390px;margin:0;display:flex;align-items:center;justify-content:center;opacity:1;position:relative}
+ .shell:not(.signed-in) .auth-promo{max-width:1320px;margin:5px auto 0;border:0;background:#f8f8ff;box-shadow:none}
+ .shell:not(.signed-in) .landing-features{max-width:1180px;margin:0 auto;padding-top:52px}
+ .shell:not(.signed-in) .feature-grid{gap:18px}
+ .shell:not(.signed-in) .feature-tile{padding:26px;border-radius:14px;box-shadow:0 8px 28px #17213a08}
+ .shell:not(.signed-in) .feature-tile h3{font-size:15px}
+ .shell:not(.signed-in) .feature-tile p{font-size:12px;line-height:1.7}
+ .shell:not(.signed-in) footer{max-width:1320px;margin:0 auto;border-top:1px solid #f0f1f6}
+}
+@media(max-width:650px){
+ .shell:not(.signed-in){display:block;background:#fff}
+ .shell:not(.signed-in) .sidebar{display:none}
+ .shell:not(.signed-in) .main{margin:0;width:100%;max-width:none;padding:0 18px 24px}
+ .shell:not(.signed-in) .topbar{height:70px;margin:0;border-bottom:1px solid #f0f1f6}
+ .shell:not(.signed-in) .marketing-brand{display:flex;align-items:center;gap:8px;color:var(--ink);text-decoration:none;font:800 19px Manrope;letter-spacing:-1px}
+ .shell:not(.signed-in) .marketing-brand .brand-mark{width:31px;height:31px}
+ .shell:not(.signed-in) .marketing-links,.shell:not(.signed-in) .page-heading{display:none}
+ .shell:not(.signed-in) .top-action{padding:9px 12px;background:var(--purple);color:#fff;border:0}
+ .shell:not(.signed-in) .hero{min-height:0;margin:0 -18px;padding:48px 22px 34px;border-radius:0;background:#fff;color:var(--ink);display:block}
+ .shell:not(.signed-in) .hero-copy{position:relative;z-index:2}
+ .shell:not(.signed-in) .hero-kicker{color:var(--purple);margin-bottom:15px}
+ .shell:not(.signed-in) .hero h2{font-size:39px;line-height:1.1;letter-spacing:-1.8px;color:#17213a}
+ .shell:not(.signed-in) .hero h2 em{color:var(--purple)}
+ .shell:not(.signed-in) .hero p{font-size:14px;line-height:1.6;color:#6f7c90;max-width:440px;margin-top:14px}
+ .shell:not(.signed-in) .hero-ctas{display:flex;align-items:center;gap:16px;margin-top:21px}
+ .shell:not(.signed-in) .hero-ctas .primary-btn{height:46px;padding:0 15px;font-size:11px}
+ .shell:not(.signed-in) .hero-secondary{font-size:10px;color:#5f6c80}
+ .shell:not(.signed-in) .hero-proof{gap:8px 14px;margin-top:19px}
+ .shell:not(.signed-in) .hero-proof span{font-size:9px}
+ .shell:not(.signed-in) .hero-art{width:100%;height:auto;margin:32px 0 0;display:flex;position:relative;opacity:1}
+ .shell:not(.signed-in) .preview-card{width:100%;max-width:390px;transform:none;padding:15px}
+ .shell:not(.signed-in) .hero-orb{width:280px;height:280px;right:0;top:0}
+ .shell:not(.signed-in) .auth-promo{margin:0 0 18px;padding:17px;border:0;background:#f8f8ff;box-shadow:none}
+ .shell:not(.signed-in) .auth-promo h3{font-size:15px}
+ .shell:not(.signed-in) .auth-promo p{font-size:11px}
+ .shell:not(.signed-in) .auth-promo .primary-btn{height:40px}
+ .shell:not(.signed-in) .landing-features{padding:42px 0 12px}
+ .shell:not(.signed-in) .landing-section-heading h2{font-size:25px}
+ .shell:not(.signed-in) .landing-section-heading p{font-size:12px;line-height:1.6}
+ .shell:not(.signed-in) .feature-grid{grid-template-columns:1fr;gap:11px}
+ .shell:not(.signed-in) .feature-tile{padding:19px}
+ .shell:not(.signed-in) .landing-bottom-cta{align-items:stretch;flex-direction:column;padding:19px}
+ .shell:not(.signed-in) .landing-bottom-cta .primary-btn{width:100%}
+ .shell:not(.signed-in) footer{padding-top:20px}
+}
