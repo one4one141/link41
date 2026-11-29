@@ -62,7 +62,7 @@ function openAuth(mode='signin'){
  $('#auth-switch').textContent=mode==='signup'?'Sign in':'Create an account';$('#auth-password').autocomplete=mode==='signup'?'new-password':'current-password';
  setMessage($('#auth-message'),'');$('#auth-modal').classList.remove('hidden');
 }
-$('#auth-open').onclick=()=>openAuth('signin');$('#promo-register').onclick=()=>openAuth('signup');$('#hero-register').onclick=()=>openAuth('signup');
+$('#auth-open').onclick=()=>openAuth('signin');$('#promo-register').onclick=()=>openAuth('signup');$('#hero-register').onclick=()=>openAuth('signup');$('#landing-register').onclick=()=>openAuth('signup');
 $('#auth-close').onclick=()=>$('#auth-modal').classList.add('hidden');
 $('#auth-modal').addEventListener('click',e=>{if(e.target.id==='auth-modal')$('#auth-modal').classList.add('hidden')});
 $('#auth-switch').onclick=()=>openAuth(authMode==='signup'?'signin':'signup');
