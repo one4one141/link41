@@ -116,12 +116,34 @@ function qrMatrix(url){
  if(!model||typeof model.getModuleCount!=='function'||typeof model.isDark!=='function')throw new Error('The QR matrix could not be prepared. Please refresh and try again.');
  const count=model.getModuleCount(),quiet=4,total=count+quiet*2,size=1024,unit=size/total;
  const fg=$('#qr-foreground').value,bg=$('#qr-background').value,style=$('#qr-style').value;
+ const cornerStyle=$('#qr-corner-style').value,cornerColor=$('#qr-corner-color').value;
  const logoPercent=currentQrLogo?Number($('#qr-logo-size').value||20):0;
  const clearPercent=currentQrLogo?Math.min(38,logoPercent+8):0;
  const canvas=document.createElement('canvas');canvas.width=size;canvas.height=size;
  const ctx=canvas.getContext('2d');ctx.fillStyle=bg;ctx.fillRect(0,0,size,size);ctx.fillStyle=fg;
- let svgModules='';
- const inFinder=(r,c)=>((r<7&&c<7)||(r<7&&c>=count-7)||(r>=count-7&&c<7));
+ let svgModules='',svgFinders='';
+ const finderOrigins=[[0,0],[count-7,0],[0,count-7]];
+ const inFinder=(r,c)=>finderOrigins.some(([fr,fc])=>r>=fr&&r<fr+7&&c>=fc&&c<fc+7);
+ const drawFinderShape=(x,y,w,color,shape)=>{
+  ctx.fillStyle=color;
+  if(shape==='circle'){ctx.beginPath();ctx.arc(x+w/2,y+w/2,w/2,0,Math.PI*2);ctx.fill();return}
+  if(shape==='diamond'){ctx.beginPath();ctx.moveTo(x+w/2,y);ctx.lineTo(x+w,y+w/2);ctx.lineTo(x+w/2,y+w);ctx.lineTo(x,y+w/2);ctx.closePath();ctx.fill();return}
+  if(shape==='rounded'){const radius=w*.18;ctx.beginPath();ctx.moveTo(x+radius,y);ctx.lineTo(x+w-radius,y);ctx.quadraticCurveTo(x+w,y,x+w,y+radius);ctx.lineTo(x+w,y+w-radius);ctx.quadraticCurveTo(x+w,y+w,x+w-radius,y+w);ctx.lineTo(x+radius,y+w);ctx.quadraticCurveTo(x,y+w,x,y+w-radius);ctx.lineTo(x,y+radius);ctx.quadraticCurveTo(x,y,x+radius,y);ctx.fill();return}
+  ctx.fillRect(x,y,w,w);
+ };
+ const drawFinder=(fr,fc)=>{
+  const x=(fc+quiet)*unit,y=(fr+quiet)*unit,u=unit;
+  drawFinderShape(x,y,7*u,cornerColor,cornerStyle);
+  drawFinderShape(x+u,y+u,5*u,bg,cornerStyle);
+  drawFinderShape(x+2*u,y+2*u,3*u,cornerColor,cornerStyle);
+  const sx=fc+quiet,sy=fr+quiet;
+  const svgShape=(xx,yy,ww,color)=>{
+   if(cornerStyle==='circle')return '<circle cx="'+(xx+ww/2)+'" cy="'+(yy+ww/2)+'" r="'+(ww/2)+'" fill="'+color+'"/>';
+   if(cornerStyle==='diamond')return '<path d="M'+(xx+ww/2)+' '+yy+'L'+(xx+ww)+' '+(yy+ww/2)+'L'+(xx+ww/2)+' '+(yy+ww)+'L'+xx+' '+(yy+ww/2)+'Z" fill="'+color+'"/>';
+   return '<rect x="'+xx+'" y="'+yy+'" width="'+ww+'" height="'+ww+'"'+(cornerStyle==='rounded'?' rx="'+(ww*.18)+'"':'')+' fill="'+color+'"/>';
+  };
+  svgFinders+=svgShape(sx,sy,7,cornerColor)+svgShape(sx+1,sy+1,5,bg)+svgShape(sx+2,sy+2,3,cornerColor);
+ };
  const inLogoClearance=(r,c)=>{
   if(!currentQrLogo)return false;
   const cx=(c+quiet+.5)/total*100,cy=(r+quiet+.5)/total*100;
@@ -134,15 +156,16 @@ function qrMatrix(url){
   if(style==='diamond'&&!finder){ctx.beginPath();ctx.moveTo(x+w/2,y);ctx.lineTo(x+w,y+h/2);ctx.lineTo(x+w/2,y+h);ctx.lineTo(x,y+h/2);ctx.closePath();ctx.fill();return}
   ctx.fillRect(x,y,w,h);
  };
- for(let row=0;row<count;row++)for(let col=0;col<count;col++)if(model.isDark(row,col)&&!inLogoClearance(row,col)){
+ for(let row=0;row<count;row++)for(let col=0;col<count;col++)if(model.isDark(row,col)&&!inLogoClearance(row,col)&&!inFinder(row,col)){
   const x=(col+quiet)*unit,y=(row+quiet)*unit;
   drawModule(x,y,unit+.15,unit+.15,row,col);
   const sx=col+quiet,sy=row+quiet;
-  if(style==='dots'&&!inFinder(row,col))svgModules+='<circle cx="'+(sx+.5)+'" cy="'+(sy+.5)+'" r=".39"/>';
-  else if(style==='rounded'&&!inFinder(row,col))svgModules+='<rect x="'+sx+'" y="'+sy+'" width="1" height="1" rx=".28"/>';
-  else if(style==='diamond'&&!inFinder(row,col))svgModules+='<path d="M'+(sx+.5)+' '+sy+'L'+(sx+1)+' '+(sy+.5)+'L'+(sx+.5)+' '+(sy+1)+'L'+sx+' '+(sy+.5)+'Z"/>';
+  if(style==='dots')svgModules+='<circle cx="'+(sx+.5)+'" cy="'+(sy+.5)+'" r=".39"/>';
+  else if(style==='rounded')svgModules+='<rect x="'+sx+'" y="'+sy+'" width="1" height="1" rx=".28"/>';
+  else if(style==='diamond')svgModules+='<path d="M'+(sx+.5)+' '+sy+'L'+(sx+1)+' '+(sy+.5)+'L'+(sx+.5)+' '+(sy+1)+'L'+sx+' '+(sy+.5)+'Z"/>';
   else svgModules+='<rect x="'+sx+'" y="'+sy+'" width="1" height="1"/>';
  }
+ finderOrigins.forEach(([fr,fc])=>drawFinder(fr,fc));
  const finishExport=()=>{
   currentQrDataUrl=canvas.toDataURL('image/png');
   let logoSvg='';
@@ -150,7 +173,7 @@ function qrMatrix(url){
    const box=total*clearPercent/100,logoBox=total*logoPercent/100,x=(total-box)/2,logoX=(total-logoBox)/2;
    logoSvg='<rect x="'+x.toFixed(2)+'" y="'+x.toFixed(2)+'" width="'+box.toFixed(2)+'" height="'+box.toFixed(2)+'" rx="'+(box*.12).toFixed(2)+'" fill="'+bg+'"/><image href="'+currentQrLogo+'" x="'+logoX.toFixed(2)+'" y="'+logoX.toFixed(2)+'" width="'+logoBox.toFixed(2)+'" height="'+logoBox.toFixed(2)+'" preserveAspectRatio="xMidYMid meet"/>';
   }
-  currentQrSvg='<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 '+total+' '+total+'" role="img" aria-label="Link41 QR code"><rect width="'+total+'" height="'+total+'" fill="'+bg+'"/><g fill="'+fg+'">'+svgModules+'</g>'+logoSvg+'</svg>';
+  currentQrSvg='<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 '+total+' '+total+'" role="img" aria-label="Link41 QR code"><rect width="'+total+'" height="'+total+'" fill="'+bg+'"/><g fill="'+fg+'">'+svgModules+'</g>'+svgFinders+logoSvg+'</svg>';
   $('#qr-image').src=currentQrDataUrl;$('#qr-image').classList.remove('hidden');$('#qr-message').textContent='Your customised QR code is ready.';$('#download-qr').disabled=false;$('#download-qr-svg').disabled=false;$('#download-qr-pdf').disabled=false;
  };
  if(currentQrLogo){
@@ -172,7 +195,7 @@ function openQr(slug){
  catch(err){$('#qr-message').textContent=err.message||'QR code generation failed. Please try again.';toast('QR code could not be generated')}
 }
 function refreshQr(){if(currentQrSlug){$('#qr-message').textContent='Updating your QR code…';$('#download-qr').disabled=true;$('#download-qr-svg').disabled=true;$('#download-qr-pdf').disabled=true;try{qrMatrix(shortUrl(currentQrSlug))}catch(err){$('#qr-message').textContent=err.message||'Could not update QR code.'}}}
-['qr-foreground','qr-background','qr-style','qr-logo-size'].forEach(id=>$('#'+id).addEventListener('input',refreshQr));
+['qr-foreground','qr-background','qr-style','qr-corner-style','qr-corner-color','qr-logo-size'].forEach(id=>$('#'+id).addEventListener('input',refreshQr));
 $('#qr-logo').addEventListener('change',()=>{
  const file=$('#qr-logo').files&&$('#qr-logo').files[0];if(!file)return;
  if(['image/png','image/jpeg','image/webp'].indexOf(file.type)<0){toast('Please choose a PNG, JPG or WebP logo.');$('#qr-logo').value='';return}
