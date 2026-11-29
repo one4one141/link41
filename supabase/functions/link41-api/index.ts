@@ -166,6 +166,41 @@ Deno.serve(async (req) => {
       return reply({ url: session.url });
     }
 
+
+    if (action === "bulk_create") {
+      if (plan !== "pro") return reply({ error: "Bulk link creation is available with Link41 Pro." }, 403);
+      const items = Array.isArray(body.links) ? body.links : [];
+      if (!items.length) return reply({ error: "Add at least one link to import." }, 400);
+      if (items.length > 200) return reply({ error: "You can import a maximum of 200 links at a time." }, 400);
+      const results: Array<{ row: number; success: boolean; slug?: string; url?: string; error?: string }> = [];
+      for (let i = 0; i < items.length; i++) {
+        const item = items[i] || {};
+        const raw = String(item.url || "").trim();
+        let destination: URL;
+        try { destination = new URL(raw); } catch { results.push({ row: Number(item.row) || i + 2, success: false, error: "Enter a valid destination URL." }); continue; }
+        if (!["http:", "https:"].includes(destination.protocol) || raw.length > 2048) {
+          results.push({ row: i + 2, success: false, error: "Only http/https URLs up to 2,048 characters are allowed." }); continue;
+        }
+        let slug = String(item.slug || "").trim();
+        if (slug && !/^[A-Za-z0-9_-]{3,40}$/.test(slug)) {
+          results.push({ row: i + 2, success: false, error: "Alias must be 3–40 letters, numbers, dashes or underscores." }); continue;
+        }
+        if (slug && reserved.has(slug.toLowerCase())) {
+          results.push({ row: i + 2, success: false, error: "That custom ending is reserved." }); continue;
+        }
+        if (!slug) slug = randomSlug();
+        const { data, error } = await db.from("link41_links").insert({
+          slug, destination_url: destination.toString(), user_id: user.id
+        }).select("slug,destination_url").single();
+        if (error) {
+          results.push({ row: i + 2, success: false, error: error.code === "23505" ? "That alias is already taken." : "Could not save this link." });
+          continue;
+        }
+        results.push({ row: Number(item.row) || i + 2, success: true, slug: data.slug, url: data.destination_url });
+      }
+      return reply({ results, created: results.filter(r => r.success).length, failed: results.filter(r => !r.success).length });
+    }
+
     if (action === "create") {
       const raw = String(body.url || "").trim();
       let destination: URL;
