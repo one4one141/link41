@@ -13,7 +13,7 @@ function render(){
  const total=links.reduce((n,l)=>n+Number(l.click_count||0),0);
  $('#stat-links').textContent=links.length;$('#stat-clicks').textContent=total;$('#stat-qr').textContent=links.length;
  const sorted=[...links].sort((a,b)=>Number(b.click_count||0)-Number(a.click_count||0));$('#top-link').textContent=sorted[0]?sorted[0].slug:'—';
- const timing=l=>{const now=Date.now();if(l.active_from&&new Date(l.active_from).getTime()>now)return 'Starts '+new Date(l.active_from).toLocaleString();if(l.expires_at)return 'Expires '+new Date(l.expires_at).toLocaleString();return ''};
+ const timing=l=>{const now=Date.now();if(l.active_from&&new Date(l.active_from).getTime()>now)return 'Scheduled · starts '+new Date(l.active_from).toLocaleString();if(l.expires_at&&new Date(l.expires_at).getTime()<=now)return 'Expired · '+new Date(l.expires_at).toLocaleDateString();if(l.expires_at)return 'Expires '+new Date(l.expires_at).toLocaleString();return ''};
  const row=l=>`<div class="link-row"><div class="link-avatar">↗</div><div class="link-info"><a href="${escapeHtml(shortUrl(l.slug))}" target="_blank" rel="noopener">${escapeHtml(shortUrl(l.slug))}</a><span>${escapeHtml(l.destination_url)}</span>${timing(l)?`<small class="link-timing">${escapeHtml(timing(l))}</small>`:''}</div><div class="link-clicks"><b>${Number(l.click_count||0)}</b><small>clicks</small></div><div class="row-actions"><button data-copy="${escapeHtml(l.slug)}">Copy</button><button data-qr="${escapeHtml(l.slug)}">QR</button><button data-delete="${escapeHtml(l.id)}">Delete</button></div></div>`;
  const empty='<div class="empty-state">No links yet. Create your first one from Overview.</div>';
  const query=($('#link-search')?.value||'').trim().toLowerCase();
@@ -90,10 +90,11 @@ $('#create-form').addEventListener('submit',async e=>{
  if(!/^https?:\/\//i.test(destination)){setMessage(msg,'Please enter a valid http or https URL.',true);return}
  if(custom&&!/^[A-Za-z0-9_-]{3,40}$/.test(custom)){setMessage(msg,'Custom endings must be 3–40 letters, numbers, dashes or underscores.',true);return}
  if(!currentUser){openAuth('signin');return}
- btn.disabled=true;btn.textContent='Creating…';setMessage(msg,'');
+ setMessage(msg,'');
  const startValue=planInfo.plan==='pro'?$('#link-active-from').value:'';const expiryValue=planInfo.plan==='pro'?$('#link-expires-at').value:'';
  if(startValue&&expiryValue&&new Date(startValue)>=new Date(expiryValue)){setMessage(msg,'The expiry date must be after the start date.',true);return}
  if(expiryValue&&new Date(expiryValue)<=new Date()){setMessage(msg,'The expiry date must be in the future.',true);return}
+ btn.disabled=true;btn.textContent='Creating…';
  try{const data=await api({action:'create',url:destination,slug:custom||undefined,active_from:startValue?new Date(startValue).toISOString():null,expires_at:expiryValue?new Date(expiryValue).toISOString():null});if(!data.slug)throw new Error('Could not create this link.');
   $('#long-url').value='';$('#custom-slug').value='';$('#link-active-from').value='';$('#link-expires-at').value='';await loadLinks();
   msg.innerHTML=`Your short link is ready: <a href="${escapeHtml(shortUrl(data.slug))}" target="_blank" rel="noopener">${escapeHtml(shortUrl(data.slug))}</a>`;toast('Your Link41 link is ready')
