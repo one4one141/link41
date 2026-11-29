@@ -286,14 +286,14 @@ $('#bulk-csv-file').addEventListener('change',async e=>{
 });
 $('#bulk-sample-btn').onclick=()=>{const csv='url,alias\nhttps://example.com/summer-sale,summer-sale\nhttps://example.com/contact,contact-us\n';const blob=new Blob([csv],{type:'text/csv;charset=utf-8'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='link41-bulk-import-sample.csv';a.click();URL.revokeObjectURL(a.href)};
 $('#bulk-import-btn').onclick=async()=>{
- const rows=bulkRows.filter(r=>!r.error&&/^https?:\/\//i.test(r.url));if(!rows.length||rows.length>200)return;
+ const rows=bulkRows.filter(r=>!r.error&&/^https?:\/\//i.test(r.url));const skipped=bulkRows.length-rows.length;if(!rows.length||rows.length>200)return;
  const btn=$('#bulk-import-btn');btn.disabled=true;btn.textContent='Importing…';setMessage($('#bulk-import-message'),'Creating your short links…');
  try{
-  const result=await api({action:'bulk_create',links:rows.map(r=>({url:r.url,slug:r.slug||undefined}))});
+  const result=await api({action:'bulk_create',links:rows.map(r=>({row:r.row,url:r.url,slug:r.slug||undefined}))});
   const ok=result.results.filter(r=>r.success),failed=result.results.filter(r=>!r.success);
   await loadLinks();
   const report=ok.map(r=>shortUrl(r.slug)).join('\n');
-  setMessage($('#bulk-import-message'),ok.length+' links created successfully. '+failed.length+' rows failed.');
+  setMessage($('#bulk-import-message'),ok.length+' links created successfully. '+(failed.length+skipped)+' rows skipped or failed.');
   if(failed.length){$('#bulk-import-message').textContent+=' Failed rows: '+failed.map(r=>'#'+r.row+' '+r.error).join(' · ')}
   if(ok.length){const download=document.createElement('button');download.type='button';download.className='secondary-download bulk-results-download';download.textContent='Download created links CSV';download.onclick=()=>{const csv='row,short_url,destination_url\n'+ok.map(r=>[r.row,shortUrl(r.slug),r.url].map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='link41-created-links.csv';a.click();URL.revokeObjectURL(a.href)};$('#bulk-import-message').appendChild(download)}
   bulkRows=[];$('#bulk-csv-file').value='';$('#bulk-preview').classList.add('hidden');$('#bulk-import-count').textContent='Import complete.';
