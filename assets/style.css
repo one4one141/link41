@@ -14,3 +14,5 @@
 
 /* QR code status */
 .qr-message{min-height:18px;margin:0 0 12px!important;color:#718096;font-size:11px!important}.modal-download:disabled{opacity:.5;cursor:not-allowed}
+
+.qr-image{display:block;width:240px;height:240px;max-width:100%;object-fit:contain;margin:18px auto;background:#fff}.qr-image.hidden{display:none!important}
