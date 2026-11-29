@@ -167,3 +167,6 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 
 /* Pro QR design and adjustable logo */
 .qr-design-control{display:grid;gap:6px;margin-bottom:12px}.qr-design-control label,.qr-logo-size-control label{font-size:10px;font-weight:700;color:#68758a}.qr-design-control select{height:36px;width:100%;border:1px solid #e2e7ef;border-radius:7px;padding:0 9px;background:#fff;color:var(--ink);font:11px 'DM Sans'}.qr-logo-size-control{display:grid;gap:7px;margin-top:12px}.qr-logo-size-control label{display:flex;justify-content:space-between;align-items:center}.qr-logo-size-control output{color:var(--purple);font-weight:800}.qr-logo-size-control input{width:100%;accent-color:var(--purple)}.qr-logo-size-control small{font-size:9px;color:#8994a5}
+
+/* Extra QR finder-corner styling */
+.qr-colour-controls{grid-template-columns:repeat(2,minmax(0,1fr))}.qr-colour-controls label{font-size:10px;font-weight:700;color:#68758a}
