@@ -120,7 +120,7 @@ function qrMatrix(url){
  const clearPercent=currentQrLogo?Math.min(38,logoPercent+8):0;
  const canvas=document.createElement('canvas');canvas.width=size;canvas.height=size;
  const ctx=canvas.getContext('2d');ctx.fillStyle=bg;ctx.fillRect(0,0,size,size);ctx.fillStyle=fg;
- let path='';
+ let svgModules='';
  const inFinder=(r,c)=>((r<7&&c<7)||(r<7&&c>=count-7)||(r>=count-7&&c<7));
  const inLogoClearance=(r,c)=>{
   if(!currentQrLogo)return false;
@@ -137,7 +137,11 @@ function qrMatrix(url){
  for(let row=0;row<count;row++)for(let col=0;col<count;col++)if(model.isDark(row,col)&&!inLogoClearance(row,col)){
   const x=(col+quiet)*unit,y=(row+quiet)*unit;
   drawModule(x,y,unit+.15,unit+.15,row,col);
-  path+='M'+(col+quiet)+' '+(row+quiet)+'h1v1h-1z';
+  const sx=col+quiet,sy=row+quiet;
+  if(style==='dots'&&!inFinder(row,col))svgModules+='<circle cx="'+(sx+.5)+'" cy="'+(sy+.5)+'" r=".39"/>';
+  else if(style==='rounded'&&!inFinder(row,col))svgModules+='<rect x="'+sx+'" y="'+sy+'" width="1" height="1" rx=".28"/>';
+  else if(style==='diamond'&&!inFinder(row,col))svgModules+='<path d="M'+(sx+.5)+' '+sy+'L'+(sx+1)+' '+(sy+.5)+'L'+(sx+.5)+' '+(sy+1)+'L'+sx+' '+(sy+.5)+'Z"/>';
+  else svgModules+='<rect x="'+sx+'" y="'+sy+'" width="1" height="1"/>';
  }
  const finishExport=()=>{
   currentQrDataUrl=canvas.toDataURL('image/png');
@@ -146,7 +150,7 @@ function qrMatrix(url){
    const box=total*clearPercent/100,logoBox=total*logoPercent/100,x=(total-box)/2,logoX=(total-logoBox)/2;
    logoSvg='<rect x="'+x.toFixed(2)+'" y="'+x.toFixed(2)+'" width="'+box.toFixed(2)+'" height="'+box.toFixed(2)+'" rx="'+(box*.12).toFixed(2)+'" fill="'+bg+'"/><image href="'+currentQrLogo+'" x="'+logoX.toFixed(2)+'" y="'+logoX.toFixed(2)+'" width="'+logoBox.toFixed(2)+'" height="'+logoBox.toFixed(2)+'" preserveAspectRatio="xMidYMid meet"/>';
   }
-  currentQrSvg='<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 '+total+' '+total+'" role="img" aria-label="Link41 QR code"><rect width="'+total+'" height="'+total+'" fill="'+bg+'"/><path d="'+path+'" fill="'+fg+'"/>'+logoSvg+'</svg>';
+  currentQrSvg='<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 '+total+' '+total+'" role="img" aria-label="Link41 QR code"><rect width="'+total+'" height="'+total+'" fill="'+bg+'"/><g fill="'+fg+'">'+svgModules+'</g>+'</svg>';
   $('#qr-image').src=currentQrDataUrl;$('#qr-image').classList.remove('hidden');$('#qr-message').textContent='Your customised QR code is ready.';$('#download-qr').disabled=false;$('#download-qr-svg').disabled=false;$('#download-qr-pdf').disabled=false;
  };
  if(currentQrLogo){
