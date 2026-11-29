@@ -81,9 +81,12 @@ Deno.serve(async (req) => {
     if (action === "resolve") {
       const slug = String(body.slug || "").trim();
       if (!/^[A-Za-z0-9_-]{3,40}$/.test(slug)) return reply({ error: "This short link is invalid." }, 400);
-      const { data, error } = await db.from("link41_links").select("id,destination_url,is_active").eq("slug", slug).maybeSingle();
+      const { data, error } = await db.from("link41_links").select("id,destination_url,is_active,active_from,expires_at").eq("slug", slug).maybeSingle();
       if (error) throw error;
       if (!data || !data.is_active) return reply({ error: "This Link41 address does not exist or has been disabled." }, 404);
+      const now = Date.now();
+      if (data.active_from && new Date(data.active_from).getTime() > now) return reply({ error: "This Link41 address is scheduled and is not active yet." }, 404);
+      if (data.expires_at && new Date(data.expires_at).getTime() <= now) return reply({ error: "This Link41 address has expired." }, 410);
       const agent = req.headers.get("user-agent") || "";
       const ref = req.headers.get("referer") || null;
       const ua = agent.toLowerCase();
@@ -169,6 +172,14 @@ Deno.serve(async (req) => {
       try { destination = new URL(raw); } catch { return reply({ error: "Enter a valid destination URL." }, 400); }
       if (!["http:", "https:"].includes(destination.protocol)) return reply({ error: "Only http and https links are allowed." }, 400);
       if (raw.length > 2048) return reply({ error: "The destination URL is too long." }, 400);
+      const activeFromRaw = body.active_from ? String(body.active_from) : null;
+      const expiresAtRaw = body.expires_at ? String(body.expires_at) : null;
+      if ((activeFromRaw || expiresAtRaw) && plan !== "pro") return reply({ error: "Link scheduling is available with Link41 Pro." }, 403);
+      const activeFrom = activeFromRaw ? new Date(activeFromRaw) : null;
+      const expiresAt = expiresAtRaw ? new Date(expiresAtRaw) : null;
+      if ((activeFromRaw && Number.isNaN(activeFrom!.getTime())) || (expiresAtRaw && Number.isNaN(expiresAt!.getTime()))) return reply({ error: "Please provide valid scheduling dates." }, 400);
+      if (expiresAt && expiresAt.getTime() <= Date.now()) return reply({ error: "The expiry date must be in the future." }, 400);
+      if (activeFrom && expiresAt && activeFrom.getTime() >= expiresAt.getTime()) return reply({ error: "The expiry date must be after the start date." }, 400);
       let slug = String(body.slug || "").trim();
       if (slug && !/^[A-Za-z0-9_-]{3,40}$/.test(slug)) return reply({ error: "Custom endings must be 3–40 letters, numbers, dashes or underscores." }, 400);
       if (slug && reserved.has(slug.toLowerCase())) return reply({ error: "That custom ending is reserved." }, 400);
@@ -178,7 +189,7 @@ Deno.serve(async (req) => {
         if ((count || 0) >= FREE_LINK_LIMIT) return reply({ error: "You've reached the 25-link Free plan limit. Upgrade to Link41 Pro for unlimited links." }, 402);
       }
       if (!slug) slug = randomSlug();
-      const { data, error } = await db.from("link41_links").insert({ slug, destination_url: destination.toString(), user_id: user.id }).select("id,slug,destination_url,created_at,is_active,click_count").single();
+      const { data, error } = await db.from("link41_links").insert({ slug, destination_url: destination.toString(), user_id: user.id, active_from: activeFrom?.toISOString() || null, expires_at: expiresAt?.toISOString() || null }).select("id,slug,destination_url,created_at,is_active,click_count,active_from,expires_at").single();
       if (error) {
         if (error.code === "23505") return reply({ error: "That short ending is already taken. Try another." }, 409);
         throw error;
@@ -187,7 +198,7 @@ Deno.serve(async (req) => {
     }
 
     if (action === "list") {
-      const { data, error } = await db.from("link41_links").select("id,slug,destination_url,created_at,is_active,click_count").eq("user_id", user.id).eq("is_active", true).order("created_at", { ascending: false }).limit(500);
+      const { data, error } = await db.from("link41_links").select("id,slug,destination_url,created_at,is_active,click_count,active_from,expires_at").eq("user_id", user.id).eq("is_active", true).order("created_at", { ascending: false }).limit(500);
       if (error) throw error;
       return reply({ links: data || [] });
     }
