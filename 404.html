@@ -1,3 +1,41 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Opening your Link41 link…</title><meta name="robots" content="noindex"><link rel="stylesheet" href="/link41/assets/style.css?v=3"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script></head><body class="redirect-body"><div class="redirect-card"><div class="brand-mark">41</div><h1>Taking you there…</h1><p id="redirect-status">Finding your destination link.</p><a id="manual-link" class="text-link hidden" href="#">Continue manually →</a></div><script src="/link41/assets/config.js?v=3"></script><script>
-(async()=>{const p=location.pathname.split('/').filter(Boolean);const i=p.indexOf('s');const slug=i>=0?p[i+1]:null;const status=document.getElementById('redirect-status');if(!slug){status.textContent='This Link41 address could not be found.';return;}try{const c=window.LINK41_CONFIG||{};if(!c.SUPABASE_URL||!c.SUPABASE_ANON_KEY)throw new Error('Link service is not configured yet.');const client=window.supabase.createClient(c.SUPABASE_URL,c.SUPABASE_ANON_KEY);const {data,error}=await client.functions.invoke('link41-api',{body:{action:'resolve',slug}});if(error||!data||!data.url)throw new Error(data?.error||'This link may have expired or does not exist.');location.replace(data.url);}catch(e){status.textContent=e.message;}})();
+(async()=>{
+ const p=location.pathname.split('/').filter(Boolean);
+ const i=p.indexOf('s');
+ const slug=i>=0?p[i+1]:null;
+ const status=document.getElementById('redirect-status');
+ const heading=document.querySelector('.redirect-card h1');
+ const showError=(message,title)=>{
+   heading.textContent=title;
+   status.textContent=message;
+ };
+ if(!slug){showError('This Link41 address could not be found.','Link not found');return;}
+ try{
+   const c=window.LINK41_CONFIG||{};
+   if(!c.SUPABASE_URL||!c.SUPABASE_ANON_KEY)throw new Error('The link service is not configured yet.');
+   const client=window.supabase.createClient(c.SUPABASE_URL,c.SUPABASE_ANON_KEY);
+   const {data,error}=await client.functions.invoke('link41-api',{body:{action:'resolve',slug}});
+   let message=data?.error||null;
+   if(error&&!message&&error.context&&typeof error.context.json==='function'){
+     try{const payload=await error.context.json();message=payload?.error||null;}catch{}
+   }
+   if(error||!data||!data.url){
+     message=message||'This short link does not exist or is no longer available.';
+     const lower=message.toLowerCase();
+     if(lower.includes('scheduled')||lower.includes('not active yet')){
+       showError("This link is scheduled and isn't active yet. Please try again after its start time.",'Link not active yet');
+     }else if(lower.includes('expired')){
+       showError('This link has expired and is no longer available.','Link expired');
+     }else if(lower.includes('does not exist')||lower.includes('not found')||lower.includes('disabled')){
+       showError('This short link does not exist or has been disabled.','Link not found');
+     }else{
+       showError(message,'Unable to open link');
+     }
+     return;
+   }
+   location.replace(data.url);
+ }catch(e){
+   showError(e.message||'Please try again later.','Unable to open link');
+ }
+})();
 </script></body></html>
