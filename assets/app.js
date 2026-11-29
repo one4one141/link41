@@ -37,6 +37,7 @@ function updatePlanUI(){
  $('#upgrade-btn').textContent=pro?'Manage subscription':'Upgrade to Pro · £4.99/month';
  $('#upgrade-btn').disabled=false;
  $('#pro-scheduling-locked').classList.toggle('hidden',pro);$('#pro-scheduling-fields').classList.toggle('hidden',!pro);
+ $('#qr-pro-controls').classList.toggle('hidden',!pro);$('#qr-free-note').classList.toggle('hidden',pro);$('#download-qr-svg').classList.toggle('hidden',!pro);$('#download-qr-pdf').classList.toggle('hidden',!pro);
 }
 function showView(view){
  const valid=['home','links','analytics','pricing'].includes(view)?view:'home';
@@ -106,30 +107,74 @@ document.addEventListener('click',async e=>{
  const qr=e.target.closest('[data-qr]');if(qr)openQr(qr.dataset.qr);
  const del=e.target.closest('[data-delete]');if(del){if(!confirm('Disable and remove this link from your dashboard? Existing visitors will no longer be redirected.'))return;del.disabled=true;try{await api({action:'delete',id:del.dataset.delete});await loadLinks();toast('Link deleted')}catch(err){toast(err.message||'Could not delete link');del.disabled=false}}
 });
-let currentQrDataUrl='';
-async function openQr(slug){
- const url=shortUrl(slug),image=$('#qr-image'),download=$('#download-qr'),status=$('#qr-message');
- currentQrDataUrl='';image.removeAttribute('src');image.classList.add('hidden');
- $('#qr-url-label').textContent=url;$('#qr-modal').classList.remove('hidden');
- status.textContent='Generating your QR code…';download.disabled=true;
- try{
-  if(typeof window.QRCode!=='function')throw new Error('The built-in QR generator is unavailable. Please refresh the page.');
-  const holder=document.createElement('div');
-  new window.QRCode(holder,{text:url,width:320,height:320,colorDark:'#111827',colorLight:'#ffffff',correctLevel:window.QRCode.CorrectLevel.H});
-  const canvas=holder.querySelector('canvas');
-  if(!canvas)throw new Error('The QR generator did not create an image. Please try again.');
-  const dataUrl=canvas.toDataURL('image/png');
-  if(!dataUrl.startsWith('data:image/png'))throw new Error('The QR generator returned an invalid image.');
-  currentQrDataUrl=dataUrl;
-  image.onload=()=>{image.classList.remove('hidden');status.textContent='Your QR code is ready to download.';download.disabled=false};
-  image.onerror=()=>{currentQrDataUrl='';status.textContent='The QR image could not be displayed. Please try again.';download.disabled=true};
-  image.src=dataUrl;
- }catch(err){status.textContent=err.message||'QR code generation failed. Please try again.';toast('QR code could not be generated');}
+let currentQrDataUrl='',currentQrSvg='',currentQrSlug='',currentQrLogo='';
+function downloadBlob(blob,name){const a=document.createElement('a'),url=URL.createObjectURL(blob);a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)}
+function qrMatrix(url){
+ const holder=document.createElement('div');
+ const qr=new window.QRCode(holder,{text:url,width:1,height:1,correctLevel:window.QRCode.CorrectLevel.H});
+ const model=qr._oQRCode;
+ if(!model||typeof model.getModuleCount!=='function'||typeof model.isDark!=='function')throw new Error('The QR matrix could not be prepared. Please refresh and try again.');
+ const count=model.getModuleCount(),quiet=4,total=count+quiet*2,size=1024,unit=size/total;
+ const canvas=document.createElement('canvas');canvas.width=size;canvas.height=size;
+ const ctx=canvas.getContext('2d');ctx.fillStyle=$('#qr-background').value;ctx.fillRect(0,0,size,size);ctx.fillStyle=$('#qr-foreground').value;
+ let path='';
+ for(let row=0;row<count;row++)for(let col=0;col<count;col++)if(model.isDark(row,col)){
+  const x=Math.round((col+quiet)*unit),y=Math.round((row+quiet)*unit),right=Math.round((col+quiet+1)*unit),bottom=Math.round((row+quiet+1)*unit);
+  ctx.fillRect(x,y,right-x,bottom-y);
+  path+='M'+(col+quiet)+' '+(row+quiet)+'h1v1h-1z';
+ }
+ const finishExport=()=>{
+  currentQrDataUrl=canvas.toDataURL('image/png');
+  const logoSvg=currentQrLogo?'<rect x="'+(total*.39).toFixed(2)+'" y="'+(total*.39).toFixed(2)+'" width="'+(total*.22).toFixed(2)+'" height="'+(total*.22).toFixed(2)+'" rx="1.2" fill="#ffffff"/><image href="'+currentQrLogo+'" x="'+(total*.41).toFixed(2)+'" y="'+(total*.41).toFixed(2)+'" width="'+(total*.18).toFixed(2)+'" height="'+(total*.18).toFixed(2)+'" preserveAspectRatio="xMidYMid meet"/>':'';
+  currentQrSvg='<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 '+total+' '+total+'" role="img" aria-label="Link41 QR code"><rect width="'+total+'" height="'+total+'" fill="'+$('#qr-background').value+'"/><path d="'+path+'" fill="'+$('#qr-foreground').value+'"/>'+logoSvg+'</svg>';
+  $('#qr-image').src=currentQrDataUrl;$('#qr-image').classList.remove('hidden');$('#qr-message').textContent='Your customised QR code is ready.';$('#download-qr').disabled=false;$('#download-qr-svg').disabled=false;$('#download-qr-pdf').disabled=false;
+ };
+ if(currentQrLogo){
+  const logo=new Image();logo.onload=()=>{const box=Math.round(size*.22),pad=Math.round(size*.018),inner=box-pad*2,x=Math.round((size-box)/2),scale=Math.min(inner/logo.width,inner/logo.height),w=logo.width*scale,h=logo.height*scale;ctx.fillStyle='#ffffff';ctx.fillRect(x,x,box,box);ctx.drawImage(logo,x+(box-w)/2,x+(box-h)/2,w,h);finishExport()};
+  logo.onerror=()=>{$('#qr-message').textContent='The selected logo could not be loaded. Please choose another image.';$('#download-qr').disabled=true;$('#download-qr-svg').disabled=true;$('#download-qr-pdf').disabled=true};logo.src=currentQrLogo;
+ }else finishExport();
 }
+function openQr(slug){
+ currentQrSlug=slug;currentQrDataUrl='';currentQrSvg='';
+ const image=$('#qr-image');image.removeAttribute('src');image.classList.add('hidden');
+ $('#qr-url-label').textContent=shortUrl(slug);$('#qr-modal').classList.remove('hidden');
+ $('#qr-message').textContent='Generating your QR code…';$('#download-qr').disabled=true;$('#download-qr-svg').disabled=true;$('#download-qr-pdf').disabled=true;
+ try{if(typeof window.QRCode!=='function')throw new Error('The built-in QR generator is unavailable. Please refresh the page.');qrMatrix(shortUrl(slug))}
+ catch(err){$('#qr-message').textContent=err.message||'QR code generation failed. Please try again.';toast('QR code could not be generated')}
+}
+function refreshQr(){if(currentQrSlug){$('#qr-message').textContent='Updating your QR code…';$('#download-qr').disabled=true;$('#download-qr-svg').disabled=true;$('#download-qr-pdf').disabled=true;try{qrMatrix(shortUrl(currentQrSlug))}catch(err){$('#qr-message').textContent=err.message||'Could not update QR code.'}}}
+$('#qr-foreground').addEventListener('input',refreshQr);$('#qr-background').addEventListener('input',refreshQr);
+$('#qr-logo').addEventListener('change',()=>{
+ const file=$('#qr-logo').files&&$('#qr-logo').files[0];if(!file)return;
+ if(['image/png','image/jpeg','image/webp'].indexOf(file.type)<0){toast('Please choose a PNG, JPG or WebP logo.');$('#qr-logo').value='';return}
+ if(file.size>2*1024*1024){toast('Your logo must be smaller than 2 MB.');$('#qr-logo').value='';return}
+ const reader=new FileReader();reader.onload=()=>{currentQrLogo=String(reader.result||'');$('#qr-remove-logo').classList.remove('hidden');refreshQr()};reader.onerror=()=>toast('Could not read that logo. Please try again.');reader.readAsDataURL(file);
+});
+$('#qr-remove-logo').onclick=()=>{currentQrLogo='';$('#qr-logo').value='';$('#qr-remove-logo').classList.add('hidden');refreshQr()};
 $('#close-modal').onclick=()=>$('#qr-modal').classList.add('hidden');$('#qr-modal').addEventListener('click',e=>{if(e.target.id==='qr-modal')$('#qr-modal').classList.add('hidden')});
-$('#download-qr').onclick=()=>{
+$('#download-qr').onclick=()=>{if(!currentQrDataUrl){toast('Generate a QR code first');return}const a=document.createElement('a');a.download='link41-'+currentQrSlug+'.png';a.href=currentQrDataUrl;document.body.appendChild(a);a.click();a.remove()};
+$('#download-qr-svg').onclick=()=>{if(!currentQrSvg){toast('Generate a QR code first');return}downloadBlob(new Blob([currentQrSvg],{type:'image/svg+xml;charset=utf-8'}),'link41-'+currentQrSlug+'.svg')};
+$('#download-qr-pdf').onclick=()=>{
  if(!currentQrDataUrl){toast('Generate a QR code first');return}
- const a=document.createElement('a');a.download='link41-qr.png';a.href=currentQrDataUrl;document.body.appendChild(a);a.click();a.remove();
+ try{
+  const source=document.createElement('canvas');source.width=1024;source.height=1024;const ctx=source.getContext('2d'),img=new Image();
+  img.onload=()=>{
+   ctx.fillStyle='#ffffff';ctx.fillRect(0,0,1024,1024);ctx.drawImage(img,0,0,1024,1024);
+   const jpg=atob(source.toDataURL('image/jpeg',.96).split(',')[1]),jpgBytes=new Uint8Array(jpg.length);for(let i=0;i<jpg.length;i++)jpgBytes[i]=jpg.charCodeAt(i);
+   const enc=new TextEncoder(),chunks=[],offsets=[0];let length=0;
+   const add=part=>{const bytes=typeof part==='string'?enc.encode(part):part;chunks.push(bytes);length+=bytes.length};
+   add('%PDF-1.4\n');
+   const object=(n,body)=>{offsets[n]=length;add(n+' 0 obj\n'+body+'\nendobj\n')};
+   object(1,'<< /Type /Catalog /Pages 2 0 R >>');
+   object(2,'<< /Type /Pages /Kids [3 0 R] /Count 1 >>');
+   object(3,'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /XObject << /Im0 5 0 R >> >> /Contents 4 0 R >>');
+   const stream='q\n420 0 0 420 87.5 211 cm\n/Im0 Do\nQ\n';object(4,'<< /Length '+enc.encode(stream).length+' >>\nstream\n'+stream+'endstream');
+   offsets[5]=length;add('5 0 obj\n<< /Type /XObject /Subtype /Image /Width 1024 /Height 1024 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+jpgBytes.length+' >>\nstream\n');add(jpgBytes);add('\nendstream\nendobj\n');
+   const xref=length;add('xref\n0 6\n0000000000 65535 f \n');for(let i=1;i<=5;i++)add(String(offsets[i]).padStart(10,'0')+' 00000 n \n');add('trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n'+xref+'\n%%EOF');
+   downloadBlob(new Blob(chunks,{type:'application/pdf'}),'link41-'+currentQrSlug+'.pdf');
+  };
+  img.onerror=()=>toast('Could not prepare the PDF. Please try again.');img.src=currentQrDataUrl;
+ }catch(err){toast('Could not create the PDF. Please try again.')}
 };
 function renderBreakdown(selector,items,locked=false){
  const el=$(selector);if(locked){el.innerHTML='<div class="locked-insight"><b>Pro insight</b><span>Upgrade to view this breakdown.</span><a href="#pricing">Explore Pro →</a></div>';return}
