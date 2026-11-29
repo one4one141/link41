@@ -71,7 +71,7 @@ Deno.serve(async (req) => {
       if (plan === "pro" && action === "checkout") return reply({ error: "Your Link41 Pro subscription is already active." }, 409);
       const stripeKey = Deno.env.get("STRIPE_SECRET_KEY");
       const priceId = Deno.env.get("STRIPE_PRICE_ID");
-      const siteUrl = (Deno.env.get("SITE_URL") || "https://one4one141.github.io/link41").replace(/\\/$/, "");
+      const siteUrl = (Deno.env.get("SITE_URL") || "https://one4one141.github.io/link41").replace(/\/$/, "");
       if (!stripeKey) return reply({ error: "Stripe is not configured on the server." }, 500);
       const { data: profile, error: profileError } = await db.from("link41_profiles")
         .select("stripe_customer_id").eq("user_id", user.id).maybeSingle();
