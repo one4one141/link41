@@ -30,16 +30,20 @@ async function validStripeSignature(payload: string, header: string, secret: str
 
 Deno.serve(async (req) => {
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
-  const secret = Deno.env.get("STRIPE_WEBHOOK_SECRET");
+  const testSecret = Deno.env.get("STRIPE_WEBHOOK_SECRET");
+  const liveSecret = Deno.env.get("STRIPE_LIVE_WEBHOOK_SECRET");
   const projectUrl = Deno.env.get("SUPABASE_URL");
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-  if (!secret || !projectUrl || !serviceKey) return json({ error: "Webhook is not configured" }, 500);
+  if ((!testSecret && !liveSecret) || !projectUrl || !serviceKey) return json({ error: "Webhook is not configured" }, 500);
 
   const payload = await req.text();
   const signature = req.headers.get("stripe-signature") || "";
-  if (!await validStripeSignature(payload, signature, secret)) {
-    return json({ error: "Invalid Stripe signature" }, 400);
-  }
+  const mode = liveSecret && await validStripeSignature(payload, signature, liveSecret)
+    ? "live"
+    : testSecret && await validStripeSignature(payload, signature, testSecret) ? "test" : null;
+  if (!mode) return json({ error: "Invalid Stripe signature" }, 400);
+  const customerField = mode === "live" ? "stripe_live_customer_id" : "stripe_customer_id";
+  const subscriptionField = mode === "live" ? "stripe_live_subscription_id" : "stripe_subscription_id";
 
   try {
     const event = JSON.parse(payload);
@@ -54,8 +58,8 @@ Deno.serve(async (req) => {
         const paid = object.payment_status === "paid" || object.payment_status === "no_payment_required";
         const { error } = await db.from("link41_profiles").upsert({
           user_id: userId,
-          stripe_customer_id: customerId,
-          stripe_subscription_id: subscriptionId || null,
+          [customerField]: customerId,
+          [subscriptionField]: subscriptionId || null,
           subscription_status: paid ? "active" : "incomplete",
           plan: paid ? "pro" : "free",
           updated_at: new Date().toISOString()
@@ -71,7 +75,7 @@ Deno.serve(async (req) => {
       const userId = object.metadata?.supabase_user_id;
       let query = db.from("link41_profiles").select("user_id").limit(1);
       if (userId) query = query.eq("user_id", userId);
-      else if (customerId) query = query.eq("stripe_customer_id", customerId);
+      else if (customerId) query = query.eq(customerField, customerId);
       else return json({ received: true });
       const { data: profile, error: findError } = await query.maybeSingle();
       if (findError) throw findError;
@@ -81,8 +85,8 @@ Deno.serve(async (req) => {
         const periodEnd = object.current_period_end ? new Date(object.current_period_end * 1000).toISOString() : null;
         const { error } = await db.from("link41_profiles").upsert({
           user_id: profile.user_id,
-          stripe_customer_id: customerId,
-          stripe_subscription_id: object.id || null,
+          [customerField]: customerId,
+          [subscriptionField]: object.id || null,
           subscription_status: status,
           plan: pro ? "pro" : "free",
           current_period_end: periodEnd,
@@ -98,7 +102,7 @@ Deno.serve(async (req) => {
         const { error } = await db.from("link41_profiles").update({
           subscription_status: "past_due",
           updated_at: new Date().toISOString()
-        }).eq("stripe_customer_id", customerId);
+        }).eq(customerField, customerId);
         if (error) throw error;
       }
     }

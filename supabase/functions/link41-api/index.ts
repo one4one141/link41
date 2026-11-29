@@ -69,14 +69,16 @@ Deno.serve(async (req) => {
 
     if (action === "checkout" || action === "billing_portal") {
       if (plan === "pro" && action === "checkout") return reply({ error: "Your Link41 Pro subscription is already active." }, 409);
-      const stripeKey = Deno.env.get("STRIPE_SECRET_KEY");
-      const priceId = Deno.env.get("STRIPE_PRICE_ID");
+      const stripeMode = Deno.env.get("STRIPE_MODE") === "live" ? "live" : "test";
+      const stripeKey = Deno.env.get(stripeMode === "live" ? "STRIPE_LIVE_SECRET_KEY" : "STRIPE_SECRET_KEY");
+      const priceId = Deno.env.get(stripeMode === "live" ? "STRIPE_LIVE_PRICE_ID" : "STRIPE_PRICE_ID");
+      const customerField = stripeMode === "live" ? "stripe_live_customer_id" : "stripe_customer_id";
       const siteUrl = (Deno.env.get("SITE_URL") || "https://one4one141.github.io/link41").replace(/\/$/, "");
       if (!stripeKey) return reply({ error: "Stripe is not configured on the server." }, 500);
       const { data: profile, error: profileError } = await db.from("link41_profiles")
-        .select("stripe_customer_id").eq("user_id", user.id).maybeSingle();
+        .select(customerField).eq("user_id", user.id).maybeSingle();
       if (profileError) throw profileError;
-      let customerId = profile?.stripe_customer_id || null;
+      let customerId = profile?.[customerField] || null;
       const stripeRequest = async (path: string, params: URLSearchParams) => {
         const response = await fetch("https://api.stripe.com/v1/" + path, {
           method: "POST",
@@ -94,7 +96,7 @@ Deno.serve(async (req) => {
         }));
         customerId = customer.id;
         const { error } = await db.from("link41_profiles").upsert({
-          user_id: user.id, stripe_customer_id: customerId
+          user_id: user.id, [customerField]: customerId
         }, { onConflict: "user_id" });
         if (error) throw error;
       }
