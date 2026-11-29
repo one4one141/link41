@@ -238,6 +238,42 @@ Deno.serve(async (req) => {
       return reply({ links: data || [] });
     }
 
+    if (action === "update") {
+      const id = String(body.id || "");
+      if (!/^[0-9a-f-]{36}$/i.test(id)) return reply({ error: "Invalid link ID." }, 400);
+      const raw = String(body.url || "").trim();
+      let destination: URL;
+      try { destination = new URL(raw); } catch { return reply({ error: "Enter a valid destination URL." }, 400); }
+      if (!["http:", "https:"].includes(destination.protocol)) return reply({ error: "Only http and https links are allowed." }, 400);
+      if (raw.length > 2048) return reply({ error: "The destination URL is too long." }, 400);
+      const slug = String(body.slug || "").trim();
+      if (!/^[A-Za-z0-9_-]{3,40}$/.test(slug)) return reply({ error: "Aliases must be 3–40 letters, numbers, dashes or underscores." }, 400);
+      if (reserved.has(slug.toLowerCase())) return reply({ error: "That custom ending is reserved." }, 400);
+      const hasSchedule = Object.prototype.hasOwnProperty.call(body, "active_from") || Object.prototype.hasOwnProperty.call(body, "expires_at");
+      if (hasSchedule && plan !== "pro") return reply({ error: "Editing link schedules is available with Link41 Pro." }, 403);
+      const activeFromRaw = hasSchedule && body.active_from ? String(body.active_from) : null;
+      const expiresAtRaw = hasSchedule && body.expires_at ? String(body.expires_at) : null;
+      const activeFrom = activeFromRaw ? new Date(activeFromRaw) : null;
+      const expiresAt = expiresAtRaw ? new Date(expiresAtRaw) : null;
+      if ((activeFromRaw && Number.isNaN(activeFrom!.getTime())) || (expiresAtRaw && Number.isNaN(expiresAt!.getTime()))) return reply({ error: "Please provide valid scheduling dates." }, 400);
+      if (expiresAt && expiresAt.getTime() <= Date.now()) return reply({ error: "The expiry date must be in the future." }, 400);
+      if (activeFrom && expiresAt && activeFrom.getTime() >= expiresAt.getTime()) return reply({ error: "The expiry date must be after the start date." }, 400);
+      const updates: Record<string, unknown> = { slug, destination_url: destination.toString() };
+      if (hasSchedule) {
+        updates.active_from = activeFrom?.toISOString() || null;
+        updates.expires_at = expiresAt?.toISOString() || null;
+      }
+      const { data, error } = await db.from("link41_links").update(updates)
+        .eq("id", id).eq("user_id", user.id)
+        .select("id,slug,destination_url,created_at,is_active,click_count,active_from,expires_at").maybeSingle();
+      if (error) {
+        if (error.code === "23505") return reply({ error: "That short alias is already in use. Please choose another." }, 409);
+        throw error;
+      }
+      if (!data) return reply({ error: "Link not found." }, 404);
+      return reply({ success: true, link: data });
+    }
+
     if (action === "delete") {
       const id = String(body.id || "");
       if (!/^[0-9a-f-]{36}$/i.test(id)) return reply({ error: "Invalid link ID." }, 400);
