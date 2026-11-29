@@ -44,6 +44,9 @@ Deno.serve(async (req) => {
   if (!mode) return json({ error: "Invalid Stripe signature" }, 400);
   const customerField = mode === "live" ? "stripe_live_customer_id" : "stripe_customer_id";
   const subscriptionField = mode === "live" ? "stripe_live_subscription_id" : "stripe_subscription_id";
+  const planField = mode === "live" ? "stripe_live_plan" : "plan";
+  const statusField = mode === "live" ? "stripe_live_subscription_status" : "subscription_status";
+  const periodField = mode === "live" ? "stripe_live_current_period_end" : "current_period_end";
 
   try {
     const event = JSON.parse(payload);
@@ -60,8 +63,8 @@ Deno.serve(async (req) => {
           user_id: userId,
           [customerField]: customerId,
           [subscriptionField]: subscriptionId || null,
-          subscription_status: paid ? "active" : "incomplete",
-          plan: paid ? "pro" : "free",
+          [statusField]: paid ? "active" : "incomplete",
+          [planField]: paid ? "pro" : "free",
           updated_at: new Date().toISOString()
         }, { onConflict: "user_id" });
         if (error) throw error;
@@ -87,9 +90,9 @@ Deno.serve(async (req) => {
           user_id: profile.user_id,
           [customerField]: customerId,
           [subscriptionField]: object.id || null,
-          subscription_status: status,
-          plan: pro ? "pro" : "free",
-          current_period_end: periodEnd,
+          [statusField]: status,
+          [planField]: pro ? "pro" : "free",
+          [periodField]: periodEnd,
           updated_at: new Date().toISOString()
         }, { onConflict: "user_id" });
         if (error) throw error;
@@ -100,7 +103,7 @@ Deno.serve(async (req) => {
       const customerId = typeof object.customer === "string" ? object.customer : object.customer?.id;
       if (customerId) {
         const { error } = await db.from("link41_profiles").update({
-          subscription_status: "past_due",
+          [statusField]: "past_due",
           updated_at: new Date().toISOString()
         }).eq(customerField, customerId);
         if (error) throw error;
