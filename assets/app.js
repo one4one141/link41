@@ -130,8 +130,8 @@ function qrMatrix(url){
   $('#qr-image').src=currentQrDataUrl;$('#qr-image').classList.remove('hidden');$('#qr-message').textContent='Your customised QR code is ready.';$('#download-qr').disabled=false;$('#download-qr-svg').disabled=false;$('#download-qr-pdf').disabled=false;
  };
  if(currentQrLogo){
-  const logo=new Image();logo.onload=()=>{const box=Math.round(size*.22),pad=Math.round(size*.018),inner=box-pad*2,x=Math.round((size-box)/2),scale=Math.min(inner/logo.width,inner/logo.height),w=logo.width*scale,h=logo.height*scale;ctx.fillStyle='#ffffff';ctx.beginPath();ctx.roundRect(x,x,box,box,Math.round(size*.025));ctx.fill();ctx.drawImage(logo,x+(box-w)/2,x+(box-h)/2,w,h);finishExport()};
-  logo.onerror=()=>{throw new Error('The selected logo could not be loaded. Please choose another image.')};logo.src=currentQrLogo;
+  const logo=new Image();logo.onload=()=>{const box=Math.round(size*.22),pad=Math.round(size*.018),inner=box-pad*2,x=Math.round((size-box)/2),scale=Math.min(inner/logo.width,inner/logo.height),w=logo.width*scale,h=logo.height*scale;ctx.fillStyle='#ffffff';ctx.fillRect(x,x,box,box);ctx.drawImage(logo,x+(box-w)/2,x+(box-h)/2,w,h);finishExport()};
+  logo.onerror=()=>{$('#qr-message').textContent='The selected logo could not be loaded. Please choose another image.';$('#download-qr').disabled=true;$('#download-qr-svg').disabled=true;$('#download-qr-pdf').disabled=true};logo.src=currentQrLogo;
  }else finishExport();
 }
 function openQr(slug){
