@@ -132,7 +132,7 @@ $('#edit-link-form').addEventListener('submit',async e=>{
  e.preventDefault();if(!editingLinkId)return;
  const url=$('#edit-link-url').value.trim(),slug=$('#edit-link-alias').value.trim();
  const message=$('#edit-link-message'),btn=$('#edit-link-save');
- if(!/^https?:\\/\\//i.test(url)){setMessage(message,'Please enter a valid http or https destination URL.',true);return}
+ if(!/^https?:/i.test(url)){setMessage(message,'Please enter a valid http or https destination URL.',true);return}
  if(url.length>2048){setMessage(message,'The destination URL is too long.',true);return}
  if(!/^[A-Za-z0-9_-]{3,40}$/.test(slug)){setMessage(message,'Aliases must be 3–40 letters, numbers, dashes or underscores.',true);return}
  const payload={action:'update',id:editingLinkId,url,slug};
@@ -151,7 +151,8 @@ $('#edit-link-form').addEventListener('submit',async e=>{
 });
 
 document.addEventListener('click',async e=>{
- const edit=e.target.closest('[data-edit]');if(edit){openEditLink(edit.dataset.edit);return}\n const copy=e.target.closest('[data-copy]');if(copy){try{await navigator.clipboard.writeText(shortUrl(copy.dataset.copy));toast('Short link copied')}catch{toast('Clipboard unavailable in this browser')}}
+ const edit=e.target.closest('[data-edit]');if(edit){openEditLink(edit.dataset.edit);return}
+ const copy=e.target.closest('[data-copy]');if(copy){try{await navigator.clipboard.writeText(shortUrl(copy.dataset.copy));toast('Short link copied')}catch{toast('Clipboard unavailable in this browser')}}
  const qr=e.target.closest('[data-qr]');if(qr)openQr(qr.dataset.qr);
  const del=e.target.closest('[data-delete]');if(del){if(!confirm('Disable and remove this link from your dashboard? Existing visitors will no longer be redirected.'))return;del.disabled=true;try{await api({action:'delete',id:del.dataset.delete});await loadLinks();toast('Link deleted')}catch(err){toast(err.message||'Could not delete link');del.disabled=false}}
 });
