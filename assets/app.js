@@ -112,6 +112,7 @@ function toLocalDateTime(value){
 function openEditLink(id){
  const link=links.find(item=>item.id===id);if(!link){toast('That link could not be found.');return}
  editingLinkId=id;
+ $('#edit-link-prefix').textContent=base+'/s/';
  $('#edit-link-url').value=link.destination_url||'';
  $('#edit-link-alias').value=link.slug||'';
  $('#edit-link-start').value=toLocalDateTime(link.active_from);
