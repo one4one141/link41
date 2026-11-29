@@ -4,7 +4,7 @@
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#101827"><meta name="description" content="Link41 — short links. Smarter tracking.">
   <title>Link41 — Short links. Smarter tracking.</title>
-  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="assets/style.css">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="assets/style.css?v=3">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
 </head>
@@ -13,28 +13,37 @@
   <aside class="sidebar">
     <a class="brand" href="#home"><span class="brand-mark">41</span><span>Link<strong>41</strong></span></a>
     <div class="side-label">WORKSPACE</div>
-    <nav><a class="nav-item active" href="#home" data-view="home"><span>⌂</span> Overview</a><a class="nav-item" href="#links" data-view="links"><span>↗</span> My links</a><a class="nav-item" href="#analytics" data-view="analytics"><span>▥</span> Analytics</a></nav>
-    <div class="sidebar-bottom"><div class="status-dot"></div><div><b>Link41 is live</b><small>Public link shortener</small></div></div>
+    <nav>
+      <a class="nav-item active" href="#home" data-view="home"><span>⌂</span> Overview</a>
+      <a class="nav-item" href="#links" data-view="links"><span>↗</span> My links</a>
+      <a class="nav-item" href="#analytics" data-view="analytics"><span>▥</span> Analytics</a>
+    </nav>
+    <div class="sidebar-bottom"><div class="status-dot"></div><div><b>Link41 is live</b><small>Free accounts now open</small></div></div>
   </aside>
   <main class="main">
-    <header class="topbar"><div><div class="eyebrow">LINK MANAGEMENT</div><h1 id="page-title">Overview</h1></div><a class="top-action" href="#home">Link41 <span>↗</span></a></header>
+    <header class="topbar">
+      <div><div class="eyebrow">LINK MANAGEMENT</div><h1 id="page-title">Overview</h1></div>
+      <div class="topbar-actions"><span id="account-label" class="account-label">Not signed in</span><button class="top-action" id="auth-open">Sign in / Register</button><button class="top-action hidden" id="signout-btn">Sign out</button></div>
+    </header>
     <section id="view-home" class="view">
       <div class="hero"><div><div class="hero-kicker">MAKE EVERY LINK COUNT</div><h2>Short links.<br><em>Smarter tracking.</em></h2><p>Turn long URLs into memorable links and see how they perform.</p></div><div class="hero-art"><div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><div class="link-symbol">↗</div><span class="spark s1">✦</span><span class="spark s2">✧</span></div></div>
-      <div class="create-card"><div class="section-heading"><div><span class="mini-icon">＋</span><h3>Create a short link</h3></div><span class="live-pill">● READY</span></div>
+      <div id="signed-out-panel" class="auth-promo content-card"><div><span class="promo-kicker">YOUR FREE LINK41 ACCOUNT</span><h3>All your links. One place.</h3><p>Create a free account to save your links, access them on any device and see how they're performing.</p></div><button class="primary-btn" id="promo-register">Create free account <span>→</span></button></div>
+      <div id="create-card" class="create-card hidden"><div class="section-heading"><div><span class="mini-icon">＋</span><h3>Create a short link</h3></div><span class="live-pill">● READY</span></div>
         <form id="create-form"><label for="long-url">Destination URL</label><div class="url-input"><span>↗</span><input id="long-url" type="url" placeholder="https://example.com/your/very/long/link" required></div>
           <div class="form-bottom"><div class="custom-field"><label for="custom-slug">Custom ending <small>(optional)</small></label><div class="slug-input"><span id="slug-prefix">…/s/</span><input id="custom-slug" maxlength="40" placeholder="my-link" pattern="[A-Za-z0-9_-]+"></div></div><button class="primary-btn" type="submit" id="create-btn">Create short link <span>→</span></button></div>
         </form><div id="create-message" class="message" aria-live="polite"></div>
       </div>
-      <div class="stats-grid"><article class="stat-card"><div class="stat-top"><span>Total links</span><span class="stat-icon">↗</span></div><strong id="stat-links">0</strong><small>Saved on this device</small></article><article class="stat-card"><div class="stat-top"><span>Total clicks</span><span class="stat-icon">◎</span></div><strong id="stat-clicks">0</strong><small>Across your saved links</small></article><article class="stat-card"><div class="stat-top"><span>QR codes</span><span class="stat-icon">▦</span></div><strong id="stat-qr">0</strong><small>Ready to download</small></article></div>
-      <div class="content-card"><div class="content-head"><div><h3>Recently created</h3><p>Your latest short links on this device</p></div><a href="#links" class="text-link">View all links →</a></div><div id="recent-links" class="links-list"><div class="empty-state">Your new links will appear here.</div></div></div>
+      <div id="account-stats" class="stats-grid hidden"><article class="stat-card"><div class="stat-top"><span>Your links</span><span class="stat-icon">↗</span></div><strong id="stat-links">0</strong><small>In your account</small></article><article class="stat-card"><div class="stat-top"><span>Total clicks</span><span class="stat-icon">◎</span></div><strong id="stat-clicks">0</strong><small>Across your links</small></article><article class="stat-card"><div class="stat-top"><span>QR codes</span><span class="stat-icon">▦</span></div><strong id="stat-qr">0</strong><small>Ready to download</small></article></div>
+      <div id="recent-card" class="content-card hidden"><div class="content-head"><div><h3>Recently created</h3><p>Your latest links</p></div><a href="#links" class="text-link">View all links →</a></div><div id="recent-links" class="links-list"><div class="empty-state">Your new links will appear here.</div></div></div>
     </section>
-    <section id="view-links" class="view hidden"><div class="content-card full-card"><div class="content-head"><div><h3>Your links</h3><p>Links saved in this browser</p></div><a href="#home" class="primary-small">＋ Create link</a></div><div id="all-links" class="links-list"><div class="empty-state">No links yet. Create your first one from Overview.</div></div></div></section>
-    <section id="view-analytics" class="view hidden"><div class="analytics-intro"><h2>Understand your reach.</h2><p>Click totals for the links saved on this device.</p></div><div class="stats-grid"><article class="stat-card"><div class="stat-top"><span>Total clicks</span><span class="stat-icon">◎</span></div><strong id="analytics-clicks">0</strong><small>All saved links</small></article><article class="stat-card"><div class="stat-top"><span>Top link</span><span class="stat-icon">♛</span></div><strong class="top-link-value" id="top-link">—</strong><small>By click count</small></article></div><div class="content-card"><div class="content-head"><div><h3>Performance by link</h3><p>Refreshes when you open analytics</p></div></div><div id="analytics-list" class="links-list"><div class="empty-state">Create a link to start tracking performance.</div></div></div><p class="fine-print">Analytics are currently basic click counts. Country, device and referrer reporting can be added in a later release.</p></section>
+    <section id="view-links" class="view hidden"><div class="content-card full-card"><div class="content-head"><div><h3>Your links</h3><p>Links saved in your Link41 account</p></div><a href="#home" class="primary-small">＋ Create link</a></div><div id="all-links" class="links-list"><div class="empty-state">Sign in to see your links.</div></div></div></section>
+    <section id="view-analytics" class="view hidden"><div class="analytics-intro"><h2>Understand your reach.</h2><p>Click totals for links in your account.</p></div><div class="stats-grid"><article class="stat-card"><div class="stat-top"><span>Total clicks</span><span class="stat-icon">◎</span></div><strong id="analytics-clicks">0</strong><small>All your links</small></article><article class="stat-card"><div class="stat-top"><span>Top link</span><span class="stat-icon">♛</span></div><strong class="top-link-value" id="top-link">—</strong><small>By click count</small></article></div><div class="content-card"><div class="content-head"><div><h3>Performance by link</h3><p>Click totals update when refreshed</p></div></div><div id="analytics-list" class="links-list"><div class="empty-state">Sign in and create a link to see performance.</div></div></div><p class="fine-print">This release includes total click counts. More detailed country, device and referrer reports are planned for Link41 Pro.</p></section>
     <footer>© <span id="year"></span> Link41 <span>•</span> Short links. Smarter tracking.</footer>
   </main>
 </div>
 <div class="toast" id="toast" role="status"></div>
+<div class="modal-backdrop hidden" id="auth-modal"><div class="modal auth-modal"><button class="modal-close" id="auth-close" aria-label="Close">×</button><div class="modal-kicker">WELCOME TO LINK41</div><h3 id="auth-title">Sign in to Link41</h3><p id="auth-description">Access your links from any device.</p><form id="auth-form" class="auth-form"><label for="auth-email">Email address</label><input id="auth-email" type="email" autocomplete="email" placeholder="you@example.com" required><label for="auth-password">Password</label><input id="auth-password" type="password" autocomplete="current-password" minlength="8" placeholder="At least 8 characters" required><button class="primary-btn" id="auth-submit" type="submit">Sign in</button></form><div id="auth-message" class="message" aria-live="polite"></div><p class="auth-switch"><span id="auth-switch-copy">New to Link41?</span> <button id="auth-switch" type="button">Create an account</button></p></div></div>
 <div class="modal-backdrop hidden" id="qr-modal"><div class="modal"><button class="modal-close" id="close-modal">×</button><div class="modal-kicker">YOUR LINK, ANYWHERE</div><h3>Link41 QR code</h3><p id="qr-url-label"></p><canvas id="qr-canvas"></canvas><button class="primary-btn modal-download" id="download-qr">Download QR code ↓</button></div></div>
-<script src="assets/config.js?v=2"></script>
-<script src="assets/app.js?v=2"></script>
+<script src="assets/config.js?v=3"></script>
+<script src="assets/app.js?v=3"></script>
 </body></html>
