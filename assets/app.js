@@ -66,7 +66,15 @@ $('#auth-form').addEventListener('submit',async e=>{
   const email=$('#auth-email').value.trim(); const password=$('#auth-password').value; const btn=$('#auth-submit'); btn.disabled=true; btn.textContent='Please wait…';
   try {
     if(authMode==='signup') {
-      const {data,error}=await client.auth.signUp({email,password}); if(error)throw error;
+      const redirectTo = location.origin + (cfg.BASE_PATH || '') + '/';
+
+const {data,error}=await client.auth.signUp({
+  email,
+  password,
+  options: {
+    emailRedirectTo: redirectTo
+  }
+}); if(error)throw error;
       if(data.session){currentUser=data.user;$('#auth-modal').classList.add('hidden');updateAuthUI();await loadLinks();toast('Your Link41 account is ready');}
       else {setMessage($('#auth-message'),'Account created. Check your email for the confirmation link, then sign in here.');authMode='signin';$('#auth-title').textContent='Check your email';$('#auth-submit').textContent='Sign in';}
     } else {
