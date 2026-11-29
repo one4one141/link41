@@ -14,7 +14,7 @@ function render(){
  $('#stat-links').textContent=links.length;$('#stat-clicks').textContent=total;$('#stat-qr').textContent=links.length;
  const sorted=[...links].sort((a,b)=>Number(b.click_count||0)-Number(a.click_count||0));$('#top-link').textContent=sorted[0]?sorted[0].slug:'—';
  const timing=l=>{const now=Date.now();if(l.active_from&&new Date(l.active_from).getTime()>now)return 'Scheduled · starts '+new Date(l.active_from).toLocaleString();if(l.expires_at&&new Date(l.expires_at).getTime()<=now)return 'Expired · '+new Date(l.expires_at).toLocaleDateString();if(l.expires_at)return 'Expires '+new Date(l.expires_at).toLocaleString();return ''};
- const row=l=>`<div class="link-row"><div class="link-avatar">↗</div><div class="link-info"><a href="${escapeHtml(shortUrl(l.slug))}" target="_blank" rel="noopener">${escapeHtml(shortUrl(l.slug))}</a><span>${escapeHtml(l.destination_url)}</span>${timing(l)?`<small class="link-timing">${escapeHtml(timing(l))}</small>`:''}</div><div class="link-clicks"><b>${Number(l.click_count||0)}</b><small>clicks</small></div><div class="row-actions"><button data-copy="${escapeHtml(l.slug)}">Copy</button><button data-qr="${escapeHtml(l.slug)}">QR</button><button data-delete="${escapeHtml(l.id)}">Delete</button></div></div>`;
+ const row=l=>`<div class="link-row"><div class="link-avatar">↗</div><div class="link-info"><a href="${escapeHtml(shortUrl(l.slug))}" target="_blank" rel="noopener">${escapeHtml(shortUrl(l.slug))}</a><span>${escapeHtml(l.destination_url)}</span>${timing(l)?`<small class="link-timing">${escapeHtml(timing(l))}</small>`:''}</div><div class="link-clicks"><b>${Number(l.click_count||0)}</b><small>clicks</small></div><div class="row-actions"><button data-copy="${escapeHtml(l.slug)}">Copy</button><button data-qr="${escapeHtml(l.slug)}">QR</button><button data-edit="${escapeHtml(l.id)}">Edit</button><button data-delete="${escapeHtml(l.id)}">Delete</button></div></div>`;
  const empty='<div class="empty-state">No links yet. Create your first one from Overview.</div>';
  const query=($('#link-search')?.value||'').trim().toLowerCase();
  const filtered=links.filter(l=>!query||String(l.slug||'').toLowerCase().includes(query)||String(l.destination_url||'').toLowerCase().includes(query));
@@ -103,7 +103,56 @@ $('#create-form').addEventListener('submit',async e=>{
  }catch(err){setMessage(msg,err.message||'Something went wrong.',true)}
  finally{btn.disabled=false;btn.innerHTML='Create short link <span>→</span>'}
 });
+let editingLinkId=null;
+function toLocalDateTime(value){
+ if(!value)return '';
+ const date=new Date(value);if(Number.isNaN(date.getTime()))return '';
+ return new Date(date.getTime()-date.getTimezoneOffset()*60000).toISOString().slice(0,16);
+}
+function openEditLink(id){
+ const link=links.find(item=>item.id===id);if(!link){toast('That link could not be found.');return}
+ editingLinkId=id;
+ $('#edit-link-prefix').textContent=base+'/s/';
+ $('#edit-link-url').value=link.destination_url||'';
+ $('#edit-link-alias').value=link.slug||'';
+ $('#edit-link-start').value=toLocalDateTime(link.active_from);
+ $('#edit-link-expiry').value=toLocalDateTime(link.expires_at);
+ const pro=planInfo.plan==='pro';
+ $('#edit-link-scheduling-locked').classList.toggle('hidden',pro);
+ $('#edit-link-scheduling-fields').classList.toggle('hidden',!pro);
+ setMessage($('#edit-link-message'),'');
+ $('#edit-link-modal').classList.remove('hidden');
+}
+function closeEditLink(){
+ $('#edit-link-modal').classList.add('hidden');editingLinkId=null;
+}
+$('#edit-link-close').onclick=closeEditLink;
+$('#edit-link-cancel').onclick=closeEditLink;
+$('#edit-link-modal').addEventListener('click',e=>{if(e.target.id==='edit-link-modal')closeEditLink()});
+$('#edit-link-form').addEventListener('submit',async e=>{
+ e.preventDefault();if(!editingLinkId)return;
+ const url=$('#edit-link-url').value.trim(),slug=$('#edit-link-alias').value.trim();
+ const message=$('#edit-link-message'),btn=$('#edit-link-save');
+ if(!/^https?:/i.test(url)){setMessage(message,'Please enter a valid http or https destination URL.',true);return}
+ if(url.length>2048){setMessage(message,'The destination URL is too long.',true);return}
+ if(!/^[A-Za-z0-9_-]{3,40}$/.test(slug)){setMessage(message,'Aliases must be 3–40 letters, numbers, dashes or underscores.',true);return}
+ const payload={action:'update',id:editingLinkId,url,slug};
+ if(planInfo.plan==='pro'){
+  const start=$('#edit-link-start').value,expiry=$('#edit-link-expiry').value;
+  if(start&&expiry&&new Date(start)>=new Date(expiry)){setMessage(message,'The expiry date must be after the start date.',true);return}
+  if(expiry&&new Date(expiry)<=new Date()){setMessage(message,'The expiry date must be in the future.',true);return}
+  payload.active_from=start?new Date(start).toISOString():null;
+  payload.expires_at=expiry?new Date(expiry).toISOString():null;
+ }
+ btn.disabled=true;btn.textContent='Saving…';setMessage(message,'');
+ try{
+  await api(payload);await loadLinks();closeEditLink();toast('Link updated successfully');
+ }catch(err){setMessage(message,err.message||'Could not update this link.',true)}
+ finally{btn.disabled=false;btn.textContent='Save changes'}
+});
+
 document.addEventListener('click',async e=>{
+ const edit=e.target.closest('[data-edit]');if(edit){openEditLink(edit.dataset.edit);return}
  const copy=e.target.closest('[data-copy]');if(copy){try{await navigator.clipboard.writeText(shortUrl(copy.dataset.copy));toast('Short link copied')}catch{toast('Clipboard unavailable in this browser')}}
  const qr=e.target.closest('[data-qr]');if(qr)openQr(qr.dataset.qr);
  const del=e.target.closest('[data-delete]');if(del){if(!confirm('Disable and remove this link from your dashboard? Existing visitors will no longer be redirected.'))return;del.disabled=true;try{await api({action:'delete',id:del.dataset.delete});await loadLinks();toast('Link deleted')}catch(err){toast(err.message||'Could not delete link');del.disabled=false}}
