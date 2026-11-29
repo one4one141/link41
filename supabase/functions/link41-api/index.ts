@@ -177,7 +177,7 @@ Deno.serve(async (req) => {
         const item = items[i] || {};
         const raw = String(item.url || "").trim();
         let destination: URL;
-        try { destination = new URL(raw); } catch { results.push({ row: i + 2, success: false, error: "Enter a valid destination URL." }); continue; }
+        try { destination = new URL(raw); } catch { results.push({ row: Number(item.row) || i + 2, success: false, error: "Enter a valid destination URL." }); continue; }
         if (!["http:", "https:"].includes(destination.protocol) || raw.length > 2048) {
           results.push({ row: i + 2, success: false, error: "Only http/https URLs up to 2,048 characters are allowed." }); continue;
         }
@@ -196,7 +196,7 @@ Deno.serve(async (req) => {
           results.push({ row: i + 2, success: false, error: error.code === "23505" ? "That alias is already taken." : "Could not save this link." });
           continue;
         }
-        results.push({ row: i + 2, success: true, slug: data.slug, url: data.destination_url });
+        results.push({ row: Number(item.row) || i + 2, success: true, slug: data.slug, url: data.destination_url });
       }
       return reply({ results, created: results.filter(r => r.success).length, failed: results.filter(r => !r.success).length });
     }
