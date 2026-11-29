@@ -10,6 +10,8 @@ const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body)
 const reserved = new Set(["admin", "api", "s", "assets", "link41", "www", "help", "support", "login", "signup", "settings", "analytics", "pricing"]);
 const randomSlug = () => crypto.randomUUID().replaceAll("-", "").slice(0, 7);
 const FREE_LINK_LIMIT = 25;
+const stripeMode = Deno.env.get("STRIPE_MODE") === "live" ? "live" : "test";
+const planField = stripeMode === "live" ? "stripe_live_plan" : "plan";
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
@@ -32,9 +34,9 @@ Deno.serve(async (req) => {
 
   async function getPlan(userId: string): Promise<string> {
     await db.from("link41_profiles").upsert({ user_id: userId }, { onConflict: "user_id", ignoreDuplicates: true });
-    const { data, error } = await db.from("link41_profiles").select("plan").eq("user_id", userId).maybeSingle();
+    const { data, error } = await db.from("link41_profiles").select(planField).eq("user_id", userId).maybeSingle();
     if (error) throw error;
-    return data?.plan === "pro" ? "pro" : "free";
+    return data?.[planField] === "pro" ? "pro" : "free";
   }
 
   try {
@@ -69,7 +71,6 @@ Deno.serve(async (req) => {
 
     if (action === "checkout" || action === "billing_portal") {
       if (plan === "pro" && action === "checkout") return reply({ error: "Your Link41 Pro subscription is already active." }, 409);
-      const stripeMode = Deno.env.get("STRIPE_MODE") === "live" ? "live" : "test";
       const stripeKey = Deno.env.get(stripeMode === "live" ? "STRIPE_LIVE_SECRET_KEY" : "STRIPE_SECRET_KEY");
       const priceId = Deno.env.get(stripeMode === "live" ? "STRIPE_LIVE_PRICE_ID" : "STRIPE_PRICE_ID");
       const customerField = stripeMode === "live" ? "stripe_live_customer_id" : "stripe_customer_id";
