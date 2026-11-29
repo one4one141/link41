@@ -21,7 +21,7 @@ Deno.serve(async (req) => {
 
   async function signedInUser(): Promise<{ id: string } | null> {
     const authHeader = req.headers.get("Authorization") || "";
-    const token = authHeader.replace(/^Bearer\\s+/i, "");
+    const token = authHeader.replace(/^Bearer\s+/i, "");
     const anonKey = req.headers.get("apikey") || "";
     if (!token || !anonKey) return null;
     const authClient = createClient(projectUrl, anonKey, { auth: { persistSession: false }, global: { headers: { Authorization: `Bearer ${token}` } } });
