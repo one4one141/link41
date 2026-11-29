@@ -150,7 +150,7 @@ function qrMatrix(url){
    const box=total*clearPercent/100,logoBox=total*logoPercent/100,x=(total-box)/2,logoX=(total-logoBox)/2;
    logoSvg='<rect x="'+x.toFixed(2)+'" y="'+x.toFixed(2)+'" width="'+box.toFixed(2)+'" height="'+box.toFixed(2)+'" rx="'+(box*.12).toFixed(2)+'" fill="'+bg+'"/><image href="'+currentQrLogo+'" x="'+logoX.toFixed(2)+'" y="'+logoX.toFixed(2)+'" width="'+logoBox.toFixed(2)+'" height="'+logoBox.toFixed(2)+'" preserveAspectRatio="xMidYMid meet"/>';
   }
-  currentQrSvg='<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 '+total+' '+total+'" role="img" aria-label="Link41 QR code"><rect width="'+total+'" height="'+total+'" fill="'+bg+'"/><g fill="'+fg+'">'+svgModules+'</g>+'</svg>';
+  currentQrSvg='<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 '+total+' '+total+'" role="img" aria-label="Link41 QR code"><rect width="'+total+'" height="'+total+'" fill="'+bg+'"/><g fill="'+fg+'">'+svgModules+'</g>'+logoSvg+'</svg>';
   $('#qr-image').src=currentQrDataUrl;$('#qr-image').classList.remove('hidden');$('#qr-message').textContent='Your customised QR code is ready.';$('#download-qr').disabled=false;$('#download-qr-svg').disabled=false;$('#download-qr-pdf').disabled=false;
  };
  if(currentQrLogo){
