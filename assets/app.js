@@ -96,27 +96,6 @@ document.addEventListener('click',async e=>{
  const qr=e.target.closest('[data-qr]');if(qr)openQr(qr.dataset.qr);
  const del=e.target.closest('[data-delete]');if(del){if(!confirm('Disable and remove this link from your dashboard? Existing visitors will no longer be redirected.'))return;del.disabled=true;try{await api({action:'delete',id:del.dataset.delete});await loadLinks();toast('Link deleted')}catch(err){toast(err.message||'Could not delete link');del.disabled=false}}
 });
-async function ensureQrLibrary(){
- const usable=()=>window.QRCode&&typeof window.QRCode.toDataURL==='function';
- if(usable())return;
- const urls=[
-  'https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js',
-  'https://unpkg.com/qrcode@1.5.3/build/qrcode.min.js'
- ];
- let lastError;
- for(const src of urls){
-  try{
-   await new Promise((resolve,reject)=>{
-    const script=document.createElement('script');script.src=src;script.async=true;
-    script.onload=()=>usable()?resolve():reject(new Error('QR library loaded but its API was unavailable.'));
-    script.onerror=()=>reject(new Error('Could not load QR library from '+new URL(src).hostname));
-    document.head.appendChild(script);
-   });
-   if(usable())return;
-  }catch(err){lastError=err}
- }
- throw lastError||new Error('QR-code generator is unavailable.');
-}
 let currentQrDataUrl='';
 async function openQr(slug){
  const url=shortUrl(slug),image=$('#qr-image'),download=$('#download-qr'),status=$('#qr-message');
@@ -124,10 +103,15 @@ async function openQr(slug){
  $('#qr-url-label').textContent=url;$('#qr-modal').classList.remove('hidden');
  status.textContent='Generating your QR code…';download.disabled=true;
  try{
-  await ensureQrLibrary();
-  const dataUrl=await window.QRCode.toDataURL(url,{width:320,margin:3,errorCorrectionLevel:'H',color:{dark:'#111827',light:'#ffffff'}});
-  if(typeof dataUrl!=='string'||!dataUrl.startsWith('data:image/'))throw new Error('The QR generator returned an invalid image.');
-  currentQrDataUrl=dataUrl;image.onload=()=>{image.classList.remove('hidden');status.textContent='Your QR code is ready to download.';download.disabled=false};
+  if(typeof window.QRCode!=='function')throw new Error('The built-in QR generator is unavailable. Please refresh the page.');
+  const holder=document.createElement('div');
+  new window.QRCode(holder,{text:url,width:320,height:320,colorDark:'#111827',colorLight:'#ffffff',correctLevel:window.QRCode.CorrectLevel.H});
+  const canvas=holder.querySelector('canvas');
+  if(!canvas)throw new Error('The QR generator did not create an image. Please try again.');
+  const dataUrl=canvas.toDataURL('image/png');
+  if(!dataUrl.startsWith('data:image/png'))throw new Error('The QR generator returned an invalid image.');
+  currentQrDataUrl=dataUrl;
+  image.onload=()=>{image.classList.remove('hidden');status.textContent='Your QR code is ready to download.';download.disabled=false};
   image.onerror=()=>{currentQrDataUrl='';status.textContent='The QR image could not be displayed. Please try again.';download.disabled=true};
   image.src=dataUrl;
  }catch(err){status.textContent=err.message||'QR code generation failed. Please try again.';toast('QR code could not be generated');}
