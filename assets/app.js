@@ -96,9 +96,29 @@ document.addEventListener('click',async e=>{
  const qr=e.target.closest('[data-qr]');if(qr)openQr(qr.dataset.qr);
  const del=e.target.closest('[data-delete]');if(del){if(!confirm('Disable and remove this link from your dashboard? Existing visitors will no longer be redirected.'))return;del.disabled=true;try{await api({action:'delete',id:del.dataset.delete});await loadLinks();toast('Link deleted')}catch(err){toast(err.message||'Could not delete link');del.disabled=false}}
 });
-function openQr(slug){const url=shortUrl(slug);$('#qr-url-label').textContent=url;$('#qr-modal').classList.remove('hidden');if(window.QRCode)QRCode.toCanvas($('#qr-canvas'),url,{width:240,margin:2,color:{dark:'#111827',light:'#ffffff'}})}
+async function ensureQrLibrary(){
+ if(window.QRCode&&typeof window.QRCode.toCanvas==='function')return;
+ await new Promise((resolve,reject)=>{
+  const script=document.createElement('script');
+  script.src='https://unpkg.com/qrcode@1.5.3/build/qrcode.min.js';
+  script.onload=()=>window.QRCode&&typeof window.QRCode.toCanvas==='function'?resolve():reject(new Error('The QR-code library did not initialise.'));
+  script.onerror=()=>reject(new Error('Could not load the QR-code generator. Check your connection or content blockers.'));
+  document.head.appendChild(script);
+ });
+}
+async function openQr(slug){
+ const url=shortUrl(slug),canvas=$('#qr-canvas'),download=$('#download-qr'),status=$('#qr-message');
+ $('#qr-url-label').textContent=url;$('#qr-modal').classList.remove('hidden');
+ status.textContent='Generating your QR code…';download.disabled=true;
+ const context=canvas.getContext('2d');context.clearRect(0,0,canvas.width,canvas.height);
+ try{
+  await ensureQrLibrary();
+  await window.QRCode.toCanvas(canvas,url,{width:240,margin:2,color:{dark:'#111827',light:'#ffffff'}});
+  status.textContent='Your QR code is ready to download.';download.disabled=false;
+ }catch(err){status.textContent=err.message||'QR code generation failed. Please try again.';toast('QR code could not be generated');}
+}
 $('#close-modal').onclick=()=>$('#qr-modal').classList.add('hidden');$('#qr-modal').addEventListener('click',e=>{if(e.target.id==='qr-modal')$('#qr-modal').classList.add('hidden')});
-$('#download-qr').onclick=()=>{const a=document.createElement('a');a.download='link41-qr.png';a.href=$('#qr-canvas').toDataURL('image/png');a.click()};
+$('#download-qr').onclick=()=>{const canvas=$('#qr-canvas');if(!canvas.width||!canvas.height){toast('Generate a QR code first');return}const a=document.createElement('a');a.download='link41-qr.png';a.href=canvas.toDataURL('image/png');a.click()};
 function renderBreakdown(selector,items,locked=false){
  const el=$(selector);if(locked){el.innerHTML='<div class="locked-insight"><b>Pro insight</b><span>Upgrade to view this breakdown.</span><a href="#pricing">Explore Pro →</a></div>';return}
  if(!items?.length){el.innerHTML='<div class="breakdown-empty">No data collected in this period yet.</div>';return}
