@@ -13,7 +13,8 @@ function render(){
  const total=links.reduce((n,l)=>n+Number(l.click_count||0),0);
  $('#stat-links').textContent=links.length;$('#stat-clicks').textContent=total;$('#stat-qr').textContent=links.length;
  const sorted=[...links].sort((a,b)=>Number(b.click_count||0)-Number(a.click_count||0));$('#top-link').textContent=sorted[0]?sorted[0].slug:'—';
- const row=l=>`<div class="link-row"><div class="link-avatar">↗</div><div class="link-info"><a href="${escapeHtml(shortUrl(l.slug))}" target="_blank" rel="noopener">${escapeHtml(shortUrl(l.slug))}</a><span>${escapeHtml(l.destination_url)}</span></div><div class="link-clicks"><b>${Number(l.click_count||0)}</b><small>clicks</small></div><div class="row-actions"><button data-copy="${escapeHtml(l.slug)}">Copy</button><button data-qr="${escapeHtml(l.slug)}">QR</button><button data-delete="${escapeHtml(l.id)}">Delete</button></div></div>`;
+ const timing=l=>{const now=Date.now();if(l.active_from&&new Date(l.active_from).getTime()>now)return 'Starts '+new Date(l.active_from).toLocaleString();if(l.expires_at)return 'Expires '+new Date(l.expires_at).toLocaleString();return ''};
+ const row=l=>`<div class="link-row"><div class="link-avatar">↗</div><div class="link-info"><a href="${escapeHtml(shortUrl(l.slug))}" target="_blank" rel="noopener">${escapeHtml(shortUrl(l.slug))}</a><span>${escapeHtml(l.destination_url)}</span>${timing(l)?`<small class="link-timing">${escapeHtml(timing(l))}</small>`:''}</div><div class="link-clicks"><b>${Number(l.click_count||0)}</b><small>clicks</small></div><div class="row-actions"><button data-copy="${escapeHtml(l.slug)}">Copy</button><button data-qr="${escapeHtml(l.slug)}">QR</button><button data-delete="${escapeHtml(l.id)}">Delete</button></div></div>`;
  const empty='<div class="empty-state">No links yet. Create your first one from Overview.</div>';
  const query=($('#link-search')?.value||'').trim().toLowerCase();
  const filtered=links.filter(l=>!query||String(l.slug||'').toLowerCase().includes(query)||String(l.destination_url||'').toLowerCase().includes(query));
@@ -35,6 +36,7 @@ function updatePlanUI(){
  $('#plan-strip').classList.toggle('pro-plan-strip',pro);
  $('#upgrade-btn').textContent=pro?'Manage subscription':'Upgrade to Pro · £4.99/month';
  $('#upgrade-btn').disabled=false;
+ $('#pro-scheduling-locked').classList.toggle('hidden',pro);$('#pro-scheduling-fields').classList.toggle('hidden',!pro);
 }
 function showView(view){
  const valid=['home','links','analytics','pricing'].includes(view)?view:'home';
@@ -89,8 +91,11 @@ $('#create-form').addEventListener('submit',async e=>{
  if(custom&&!/^[A-Za-z0-9_-]{3,40}$/.test(custom)){setMessage(msg,'Custom endings must be 3–40 letters, numbers, dashes or underscores.',true);return}
  if(!currentUser){openAuth('signin');return}
  btn.disabled=true;btn.textContent='Creating…';setMessage(msg,'');
- try{const data=await api({action:'create',url:destination,slug:custom||undefined});if(!data.slug)throw new Error('Could not create this link.');
-  $('#long-url').value='';$('#custom-slug').value='';await loadLinks();
+ const startValue=planInfo.plan==='pro'?$('#link-active-from').value:'';const expiryValue=planInfo.plan==='pro'?$('#link-expires-at').value:'';
+ if(startValue&&expiryValue&&new Date(startValue)>=new Date(expiryValue)){setMessage(msg,'The expiry date must be after the start date.',true);return}
+ if(expiryValue&&new Date(expiryValue)<=new Date()){setMessage(msg,'The expiry date must be in the future.',true);return}
+ try{const data=await api({action:'create',url:destination,slug:custom||undefined,active_from:startValue?new Date(startValue).toISOString():null,expires_at:expiryValue?new Date(expiryValue).toISOString():null});if(!data.slug)throw new Error('Could not create this link.');
+  $('#long-url').value='';$('#custom-slug').value='';$('#link-active-from').value='';$('#link-expires-at').value='';await loadLinks();
   msg.innerHTML=`Your short link is ready: <a href="${escapeHtml(shortUrl(data.slug))}" target="_blank" rel="noopener">${escapeHtml(shortUrl(data.slug))}</a>`;toast('Your Link41 link is ready')
  }catch(err){setMessage(msg,err.message||'Something went wrong.',true)}
  finally{btn.disabled=false;btn.innerHTML='Create short link <span>→</span>'}
