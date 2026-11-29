@@ -15,10 +15,14 @@ function render(){
  const sorted=[...links].sort((a,b)=>Number(b.click_count||0)-Number(a.click_count||0));$('#top-link').textContent=sorted[0]?sorted[0].slug:'—';
  const row=l=>`<div class="link-row"><div class="link-avatar">↗</div><div class="link-info"><a href="${escapeHtml(shortUrl(l.slug))}" target="_blank" rel="noopener">${escapeHtml(shortUrl(l.slug))}</a><span>${escapeHtml(l.destination_url)}</span></div><div class="link-clicks"><b>${Number(l.click_count||0)}</b><small>clicks</small></div><div class="row-actions"><button data-copy="${escapeHtml(l.slug)}">Copy</button><button data-qr="${escapeHtml(l.slug)}">QR</button><button data-delete="${escapeHtml(l.id)}">Delete</button></div></div>`;
  const empty='<div class="empty-state">No links yet. Create your first one from Overview.</div>';
- $('#recent-links').innerHTML=links.length?links.slice(0,4).map(row).join(''):empty;$('#all-links').innerHTML=links.length?links.map(row).join(''):empty;
+ const query=($('#link-search')?.value||'').trim().toLowerCase();
+ const filtered=links.filter(l=>!query||String(l.slug||'').toLowerCase().includes(query)||String(l.destination_url||'').toLowerCase().includes(query));
+ $('#recent-links').innerHTML=links.length?links.slice(0,4).map(row).join(''):empty;
+ $('#all-links').innerHTML=filtered.length?filtered.map(row).join(''):(query?'<div class="empty-state">No links match that search. Try another word or URL.</div>':empty);
+ const count=$('#link-results-count');if(count)count.textContent=query?`${filtered.length} matching ${filtered.length===1?'link':'links'}`:`${links.length} ${links.length===1?'saved link':'saved links'}`;
 }
 function updateAuthUI(){
- const signed=!!currentUser;$('#account-label').textContent=signed?currentUser.email:'Not signed in';
+ const signed=!!currentUser;document.querySelector('.shell').classList.toggle('signed-in',signed);$('#dashboard-welcome').classList.toggle('hidden',!signed);$('#account-label').textContent=signed?currentUser.email:'Not signed in';
  $('#auth-open').classList.toggle('hidden',signed);$('#signout-btn').classList.toggle('hidden',!signed);
  $('#signed-out-panel').classList.toggle('hidden',signed);$('#hero-register').classList.toggle('hidden',signed);
  $('#create-card').classList.toggle('hidden',!signed);$('#account-stats').classList.toggle('hidden',!signed);$('#recent-card').classList.toggle('hidden',!signed);$('#plan-strip').classList.toggle('hidden',!signed);
@@ -141,6 +145,7 @@ async function loadAnalytics(){
  }catch(err){toast(err.message||'Could not load analytics')}
 }
 $('#analytics-range').addEventListener('change',loadAnalytics);
+$('#link-search').addEventListener('input',render);
 $('#free-plan-btn').onclick=()=>currentUser?toast('You are already on the Free plan.'):openAuth('signup');
 $('#upgrade-btn').onclick=async()=>{
  if(!currentUser){openAuth('signin');return}
