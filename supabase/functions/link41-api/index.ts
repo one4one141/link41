@@ -116,7 +116,8 @@ Deno.serve(async (req) => {
         "client_reference_id": user.id,
         "metadata[supabase_user_id]": user.id,
         "subscription_data[metadata][supabase_user_id]": user.id,
-        "allow_promotion_codes": "false"
+        "allow_promotion_codes": "false",
+        "managed_payments[enabled]": "false"
       });
       if (customerId) params.set("customer", customerId);
       else if (user.email) params.set("customer_email", user.email);
