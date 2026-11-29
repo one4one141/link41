@@ -115,22 +115,47 @@ function qrMatrix(url){
  const model=qr._oQRCode;
  if(!model||typeof model.getModuleCount!=='function'||typeof model.isDark!=='function')throw new Error('The QR matrix could not be prepared. Please refresh and try again.');
  const count=model.getModuleCount(),quiet=4,total=count+quiet*2,size=1024,unit=size/total;
+ const fg=$('#qr-foreground').value,bg=$('#qr-background').value,style=$('#qr-style').value;
+ const logoPercent=currentQrLogo?Number($('#qr-logo-size').value||20):0;
+ const clearPercent=currentQrLogo?Math.min(38,logoPercent+8):0;
  const canvas=document.createElement('canvas');canvas.width=size;canvas.height=size;
- const ctx=canvas.getContext('2d');ctx.fillStyle=$('#qr-background').value;ctx.fillRect(0,0,size,size);ctx.fillStyle=$('#qr-foreground').value;
+ const ctx=canvas.getContext('2d');ctx.fillStyle=bg;ctx.fillRect(0,0,size,size);ctx.fillStyle=fg;
  let path='';
- for(let row=0;row<count;row++)for(let col=0;col<count;col++)if(model.isDark(row,col)){
-  const x=Math.round((col+quiet)*unit),y=Math.round((row+quiet)*unit),right=Math.round((col+quiet+1)*unit),bottom=Math.round((row+quiet+1)*unit);
-  ctx.fillRect(x,y,right-x,bottom-y);
+ const inFinder=(r,c)=>((r<7&&c<7)||(r<7&&c>=count-7)||(r>=count-7&&c<7));
+ const inLogoClearance=(r,c)=>{
+  if(!currentQrLogo)return false;
+  const cx=(c+quiet+.5)/total*100,cy=(r+quiet+.5)/total*100;
+  return Math.abs(cx-50)<clearPercent/2&&Math.abs(cy-50)<clearPercent/2;
+ };
+ const drawModule=(x,y,w,h,r,c)=>{
+  const finder=inFinder(r,c);
+  if(style==='dots'&&!finder){ctx.beginPath();ctx.arc(x+w/2,y+h/2,Math.min(w,h)*.39,0,Math.PI*2);ctx.fill();return}
+  if(style==='rounded'&&!finder){const radius=Math.min(w,h)*.28;ctx.beginPath();ctx.moveTo(x+radius,y);ctx.lineTo(x+w-radius,y);ctx.quadraticCurveTo(x+w,y,x+w,y+radius);ctx.lineTo(x+w,y+h-radius);ctx.quadraticCurveTo(x+w,y+h,x+w-radius,y+h);ctx.lineTo(x+radius,y+h);ctx.quadraticCurveTo(x,y+h,x,y+h-radius);ctx.lineTo(x,y+radius);ctx.quadraticCurveTo(x,y,x+radius,y);ctx.fill();return}
+  if(style==='diamond'&&!finder){ctx.beginPath();ctx.moveTo(x+w/2,y);ctx.lineTo(x+w,y+h/2);ctx.lineTo(x+w/2,y+h);ctx.lineTo(x,y+h/2);ctx.closePath();ctx.fill();return}
+  ctx.fillRect(x,y,w,h);
+ };
+ for(let row=0;row<count;row++)for(let col=0;col<count;col++)if(model.isDark(row,col)&&!inLogoClearance(row,col)){
+  const x=(col+quiet)*unit,y=(row+quiet)*unit;
+  drawModule(x,y,unit+.15,unit+.15,row,col);
   path+='M'+(col+quiet)+' '+(row+quiet)+'h1v1h-1z';
  }
  const finishExport=()=>{
   currentQrDataUrl=canvas.toDataURL('image/png');
-  const logoSvg=currentQrLogo?'<rect x="'+(total*.39).toFixed(2)+'" y="'+(total*.39).toFixed(2)+'" width="'+(total*.22).toFixed(2)+'" height="'+(total*.22).toFixed(2)+'" rx="1.2" fill="#ffffff"/><image href="'+currentQrLogo+'" x="'+(total*.41).toFixed(2)+'" y="'+(total*.41).toFixed(2)+'" width="'+(total*.18).toFixed(2)+'" height="'+(total*.18).toFixed(2)+'" preserveAspectRatio="xMidYMid meet"/>':'';
-  currentQrSvg='<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 '+total+' '+total+'" role="img" aria-label="Link41 QR code"><rect width="'+total+'" height="'+total+'" fill="'+$('#qr-background').value+'"/><path d="'+path+'" fill="'+$('#qr-foreground').value+'"/>'+logoSvg+'</svg>';
+  let logoSvg='';
+  if(currentQrLogo){
+   const box=total*clearPercent/100,logoBox=total*logoPercent/100,x=(total-box)/2,logoX=(total-logoBox)/2;
+   logoSvg='<rect x="'+x.toFixed(2)+'" y="'+x.toFixed(2)+'" width="'+box.toFixed(2)+'" height="'+box.toFixed(2)+'" rx="'+(box*.12).toFixed(2)+'" fill="'+bg+'"/><image href="'+currentQrLogo+'" x="'+logoX.toFixed(2)+'" y="'+logoX.toFixed(2)+'" width="'+logoBox.toFixed(2)+'" height="'+logoBox.toFixed(2)+'" preserveAspectRatio="xMidYMid meet"/>';
+  }
+  currentQrSvg='<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 '+total+' '+total+'" role="img" aria-label="Link41 QR code"><rect width="'+total+'" height="'+total+'" fill="'+bg+'"/><path d="'+path+'" fill="'+fg+'"/>'+logoSvg+'</svg>';
   $('#qr-image').src=currentQrDataUrl;$('#qr-image').classList.remove('hidden');$('#qr-message').textContent='Your customised QR code is ready.';$('#download-qr').disabled=false;$('#download-qr-svg').disabled=false;$('#download-qr-pdf').disabled=false;
  };
  if(currentQrLogo){
-  const logo=new Image();logo.onload=()=>{const box=Math.round(size*.22),pad=Math.round(size*.018),inner=box-pad*2,x=Math.round((size-box)/2),scale=Math.min(inner/logo.width,inner/logo.height),w=logo.width*scale,h=logo.height*scale;ctx.fillStyle='#ffffff';ctx.fillRect(x,x,box,box);ctx.drawImage(logo,x+(box-w)/2,x+(box-h)/2,w,h);finishExport()};
+  const logo=new Image();logo.onload=()=>{
+   const box=size*clearPercent/100,logoBox=size*logoPercent/100,x=(size-box)/2,logoX=(size-logoBox)/2;
+   const scale=Math.min(logoBox/logo.width,logoBox/logo.height),w=logo.width*scale,h=logo.height*scale;
+   ctx.fillStyle=bg;ctx.beginPath();ctx.moveTo(x+box*.12,x);ctx.lineTo(x+box-box*.12,x);ctx.quadraticCurveTo(x+box,x,x+box,x+box*.12);ctx.lineTo(x+box,x+box-box*.12);ctx.quadraticCurveTo(x+box,x+box,x+box-box*.12,x+box);ctx.lineTo(x+box*.12,x+box);ctx.quadraticCurveTo(x,x+box,x,x+box-box*.12);ctx.lineTo(x,x+box*.12);ctx.quadraticCurveTo(x,x,x+box*.12,x);ctx.fill();
+   ctx.drawImage(logo,logoX+(logoBox-w)/2,logoX+(logoBox-h)/2,w,h);finishExport();
+  };
   logo.onerror=()=>{$('#qr-message').textContent='The selected logo could not be loaded. Please choose another image.';$('#download-qr').disabled=true;$('#download-qr-svg').disabled=true;$('#download-qr-pdf').disabled=true};logo.src=currentQrLogo;
  }else finishExport();
 }
@@ -143,14 +168,14 @@ function openQr(slug){
  catch(err){$('#qr-message').textContent=err.message||'QR code generation failed. Please try again.';toast('QR code could not be generated')}
 }
 function refreshQr(){if(currentQrSlug){$('#qr-message').textContent='Updating your QR code…';$('#download-qr').disabled=true;$('#download-qr-svg').disabled=true;$('#download-qr-pdf').disabled=true;try{qrMatrix(shortUrl(currentQrSlug))}catch(err){$('#qr-message').textContent=err.message||'Could not update QR code.'}}}
-$('#qr-foreground').addEventListener('input',refreshQr);$('#qr-background').addEventListener('input',refreshQr);
+['qr-foreground','qr-background','qr-style','qr-logo-size'].forEach(id=>$('#'+id).addEventListener('input',refreshQr));
 $('#qr-logo').addEventListener('change',()=>{
  const file=$('#qr-logo').files&&$('#qr-logo').files[0];if(!file)return;
  if(['image/png','image/jpeg','image/webp'].indexOf(file.type)<0){toast('Please choose a PNG, JPG or WebP logo.');$('#qr-logo').value='';return}
  if(file.size>2*1024*1024){toast('Your logo must be smaller than 2 MB.');$('#qr-logo').value='';return}
- const reader=new FileReader();reader.onload=()=>{currentQrLogo=String(reader.result||'');$('#qr-remove-logo').classList.remove('hidden');refreshQr()};reader.onerror=()=>toast('Could not read that logo. Please try again.');reader.readAsDataURL(file);
+ const reader=new FileReader();reader.onload=()=>{currentQrLogo=String(reader.result||'');$('#qr-remove-logo').classList.remove('hidden');$('#qr-logo-size-control').classList.remove('hidden');refreshQr()};reader.onerror=()=>toast('Could not read that logo. Please try again.');reader.readAsDataURL(file);
 });
-$('#qr-remove-logo').onclick=()=>{currentQrLogo='';$('#qr-logo').value='';$('#qr-remove-logo').classList.add('hidden');refreshQr()};
+$('#qr-remove-logo').onclick=()=>{currentQrLogo='';$('#qr-logo').value='';$('#qr-remove-logo').classList.add('hidden');$('#qr-logo-size-control').classList.add('hidden');refreshQr()};
 $('#close-modal').onclick=()=>$('#qr-modal').classList.add('hidden');$('#qr-modal').addEventListener('click',e=>{if(e.target.id==='qr-modal')$('#qr-modal').classList.add('hidden')});
 $('#download-qr').onclick=()=>{if(!currentQrDataUrl){toast('Generate a QR code first');return}const a=document.createElement('a');a.download='link41-'+currentQrSlug+'.png';a.href=currentQrDataUrl;document.body.appendChild(a);a.click();a.remove()};
 $('#download-qr-svg').onclick=()=>{if(!currentQrSvg){toast('Generate a QR code first');return}downloadBlob(new Blob([currentQrSvg],{type:'image/svg+xml;charset=utf-8'}),'link41-'+currentQrSlug+'.svg')};
