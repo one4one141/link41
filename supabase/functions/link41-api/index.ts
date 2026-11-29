@@ -11,6 +11,41 @@ const reserved = new Set(["admin", "api", "s", "assets", "link41", "www", "help"
 const randomSlug = () => crypto.randomUUID().replaceAll("-", "").slice(0, 7);
 const FREE_LINK_LIMIT = 25;
 const stripeMode = Deno.env.get("STRIPE_MODE") === "live" ? "live" : "test";
+
+// Prefer country headers supplied by the hosting/proxy layer. If none are
+// available, use the forwarded client IP for a country-only lookup. The IP
+// is sent to the lookup provider but is never stored in Link41.
+const countryCache = new Map<string, string>();
+async function detectCountry(req: Request): Promise<string | null> {
+  const headerCountry = [
+    req.headers.get("cf-ipcountry"),
+    req.headers.get("x-country-code"),
+    req.headers.get("x-vercel-ip-country"),
+    req.headers.get("cloudfront-viewer-country")
+  ].find((value) => value && /^[A-Za-z]{2}$/.test(value));
+  if (headerCountry) return headerCountry.toUpperCase();
+
+  const forwarded = req.headers.get("x-forwarded-for") || req.headers.get("x-real-ip") || "";
+  const ip = forwarded.split(",")[0].trim();
+  if (!ip || ip.length > 64 || !/^[0-9a-fA-F:.]+$/.test(ip)) return null;
+  const cached = countryCache.get(ip);
+  if (cached) return cached;
+
+  try {
+    const response = await fetch(`https://ipapi.co/${encodeURIComponent(ip)}/country/`, {
+      signal: AbortSignal.timeout(1800),
+      headers: { "Accept": "text/plain" }
+    });
+    if (!response.ok) return null;
+    const country = (await response.text()).trim().toUpperCase();
+    if (!/^[A-Z]{2}$/.test(country)) return null;
+    countryCache.set(ip, country);
+    if (countryCache.size > 500) countryCache.clear();
+    return country;
+  } catch {
+    return null;
+  }
+}
 const planField = stripeMode === "live" ? "stripe_live_plan" : "plan";
 
 Deno.serve(async (req) => {
@@ -53,8 +88,8 @@ Deno.serve(async (req) => {
       const ref = req.headers.get("referer") || null;
       const ua = agent.toLowerCase();
       const device = /tablet|ipad/.test(ua) ? "tablet" : /mobile|iphone|android/.test(ua) ? "mobile" : "desktop";
-      const country = (req.headers.get("cf-ipcountry") || "").slice(0, 2).toUpperCase();
-      await db.from("link41_clicks").insert({ link_id: data.id, referrer: ref, user_agent: agent.slice(0, 500), country: country || null, device_type: device });
+      const country = await detectCountry(req);
+      await db.from("link41_clicks").insert({ link_id: data.id, referrer: ref, user_agent: agent.slice(0, 500), country, device_type: device });
       await db.rpc("link41_increment_click", { target_link_id: data.id });
       return reply({ url: data.destination_url });
     }
