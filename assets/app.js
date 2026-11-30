@@ -171,6 +171,7 @@ function qrMatrix(url){
  const cornerStyle=$('#qr-corner-style').value,cornerColor=$('#qr-corner-color').value;
  const logoPercent=currentQrLogo?Number($('#qr-logo-size').value||20):0;
  const clearPercent=currentQrLogo?Math.min(38,logoPercent+8):0;
+ const frameStyle=window.qrFrameStyle||'none';
  const canvas=document.createElement('canvas');canvas.width=size;canvas.height=size;
  const ctx=canvas.getContext('2d');ctx.fillStyle=bg;ctx.fillRect(0,0,size,size);ctx.fillStyle=fg;
  let svgModules='',svgFinders='';
@@ -180,6 +181,8 @@ function qrMatrix(url){
   ctx.fillStyle=color;
   if(shape==='circle'){ctx.beginPath();ctx.arc(x+w/2,y+w/2,w/2,0,Math.PI*2);ctx.fill();return}
   if(shape==='diamond'){ctx.beginPath();ctx.moveTo(x+w/2,y);ctx.lineTo(x+w,y+w/2);ctx.lineTo(x+w/2,y+w);ctx.lineTo(x,y+w/2);ctx.closePath();ctx.fill();return}
+  if(shape==='hexagon'){ctx.beginPath();ctx.moveTo(x+w*.25,y);ctx.lineTo(x+w*.75,y);ctx.lineTo(x+w,y+w*.5);ctx.lineTo(x+w*.75,y+w);ctx.lineTo(x+w*.25,y+w);ctx.lineTo(x,y+w*.5);ctx.closePath();ctx.fill();return}
+  if(shape==='squircle'){ctx.beginPath();ctx.roundRect(x,y,w,w,w*.32);ctx.fill();return}
   if(shape==='rounded'){const radius=w*.18;ctx.beginPath();ctx.moveTo(x+radius,y);ctx.lineTo(x+w-radius,y);ctx.quadraticCurveTo(x+w,y,x+w,y+radius);ctx.lineTo(x+w,y+w-radius);ctx.quadraticCurveTo(x+w,y+w,x+w-radius,y+w);ctx.lineTo(x+radius,y+w);ctx.quadraticCurveTo(x,y+w,x,y+w-radius);ctx.lineTo(x,y+radius);ctx.quadraticCurveTo(x,y,x+radius,y);ctx.fill();return}
   ctx.fillRect(x,y,w,w);
  };
@@ -192,7 +195,8 @@ function qrMatrix(url){
   const svgShape=(xx,yy,ww,color)=>{
    if(cornerStyle==='circle')return '<circle cx="'+(xx+ww/2)+'" cy="'+(yy+ww/2)+'" r="'+(ww/2)+'" fill="'+color+'"/>';
    if(cornerStyle==='diamond')return '<path d="M'+(xx+ww/2)+' '+yy+'L'+(xx+ww)+' '+(yy+ww/2)+'L'+(xx+ww/2)+' '+(yy+ww)+'L'+xx+' '+(yy+ww/2)+'Z" fill="'+color+'"/>';
-   return '<rect x="'+xx+'" y="'+yy+'" width="'+ww+'" height="'+ww+'"'+(cornerStyle==='rounded'?' rx="'+(ww*.18)+'"':'')+' fill="'+color+'"/>';
+   if(cornerStyle==='hexagon')return '<path d="M'+(xx+ww*.25)+' '+yy+'L'+(xx+ww*.75)+' '+yy+'L'+(xx+ww)+' '+(yy+ww/2)+'L'+(xx+ww*.75)+' '+(yy+ww)+'L'+(xx+ww*.25)+' '+(yy+ww)+'L'+xx+' '+(yy+ww/2)+'Z" fill="'+color+'"/>';
+   return '<rect x="'+xx+'" y="'+yy+'" width="'+ww+'" height="'+ww+'"'+(cornerStyle==='rounded'?' rx="'+(ww*.18)+'"':cornerStyle==='squircle'?' rx="'+(ww*.32)+'"':'')+' fill="'+color+'"/>';
   };
   svgFinders+=svgShape(sx,sy,7,cornerColor)+svgShape(sx+1,sy+1,5,bg)+svgShape(sx+2,sy+2,3,cornerColor);
  };
@@ -204,6 +208,8 @@ function qrMatrix(url){
  const drawModule=(x,y,w,h,r,c)=>{
   const finder=inFinder(r,c);
   if(style==='dots'&&!finder){ctx.beginPath();ctx.arc(x+w/2,y+h/2,Math.min(w,h)*.39,0,Math.PI*2);ctx.fill();return}
+  if(style==='mini'&&!finder){ctx.beginPath();ctx.arc(x+w/2,y+h/2,Math.min(w,h)*.25,0,Math.PI*2);ctx.fill();return}
+  if(style==='bars'&&!finder){ctx.fillRect(x+w*.08,y+h*.27,w*.84,h*.46);return}
   if(style==='rounded'&&!finder){const radius=Math.min(w,h)*.28;ctx.beginPath();ctx.moveTo(x+radius,y);ctx.lineTo(x+w-radius,y);ctx.quadraticCurveTo(x+w,y,x+w,y+radius);ctx.lineTo(x+w,y+h-radius);ctx.quadraticCurveTo(x+w,y+h,x+w-radius,y+h);ctx.lineTo(x+radius,y+h);ctx.quadraticCurveTo(x,y+h,x,y+h-radius);ctx.lineTo(x,y+radius);ctx.quadraticCurveTo(x,y,x+radius,y);ctx.fill();return}
   if(style==='diamond'&&!finder){ctx.beginPath();ctx.moveTo(x+w/2,y);ctx.lineTo(x+w,y+h/2);ctx.lineTo(x+w/2,y+h);ctx.lineTo(x,y+h/2);ctx.closePath();ctx.fill();return}
   ctx.fillRect(x,y,w,h);
@@ -213,19 +219,30 @@ function qrMatrix(url){
   drawModule(x,y,unit+.15,unit+.15,row,col);
   const sx=col+quiet,sy=row+quiet;
   if(style==='dots')svgModules+='<circle cx="'+(sx+.5)+'" cy="'+(sy+.5)+'" r=".39"/>';
+  else if(style==='mini')svgModules+='<circle cx="'+(sx+.5)+'" cy="'+(sy+.5)+'" r=".25"/>';
+  else if(style==='bars')svgModules+='<rect x="'+(sx+.08)+'" y="'+(sy+.27)+'" width=".84" height=".46"/>';
   else if(style==='rounded')svgModules+='<rect x="'+sx+'" y="'+sy+'" width="1" height="1" rx=".28"/>';
   else if(style==='diamond')svgModules+='<path d="M'+(sx+.5)+' '+sy+'L'+(sx+1)+' '+(sy+.5)+'L'+(sx+.5)+' '+(sy+1)+'L'+sx+' '+(sy+.5)+'Z"/>';
   else svgModules+='<rect x="'+sx+'" y="'+sy+'" width="1" height="1"/>';
  }
  finderOrigins.forEach(([fr,fc])=>drawFinder(fr,fc));
  const finishExport=()=>{
-  currentQrDataUrl=canvas.toDataURL('image/png');
+  if(frameStyle!=='none'){
+  ctx.save();ctx.strokeStyle=fg;ctx.lineWidth=frameStyle==='double'?9:6;
+  if(frameStyle==='rounded'){ctx.beginPath();ctx.roundRect(10,10,size-20,size-20,44);ctx.stroke()}
+  else{ctx.strokeRect(10,10,size-20,size-20);if(frameStyle==='double')ctx.strokeRect(25,25,size-50,size-50)}
+  ctx.restore();
+ }
+ currentQrDataUrl=canvas.toDataURL('image/png');
+ if($('#studio-qr-preview')){$('#studio-qr-preview').src=currentQrDataUrl;$('#studio-qr-preview').classList.remove('hidden');$('#studio-qr-placeholder').classList.add('hidden');$('#studio-qr-message').textContent='Your QR design is ready.';$('#studio-download-png').disabled=false;$('#studio-download-svg').disabled=false;$('#studio-download-pdf').disabled=false;$('#studio-save-link').disabled=false;}
+ 
   let logoSvg='';
   if(currentQrLogo){
    const box=total*clearPercent/100,logoBox=total*logoPercent/100,x=(total-box)/2,logoX=(total-logoBox)/2;
    logoSvg='<rect x="'+x.toFixed(2)+'" y="'+x.toFixed(2)+'" width="'+box.toFixed(2)+'" height="'+box.toFixed(2)+'" rx="'+(box*.12).toFixed(2)+'" fill="'+bg+'"/><image href="'+currentQrLogo+'" x="'+logoX.toFixed(2)+'" y="'+logoX.toFixed(2)+'" width="'+logoBox.toFixed(2)+'" height="'+logoBox.toFixed(2)+'" preserveAspectRatio="xMidYMid meet"/>';
   }
-  currentQrSvg='<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 '+total+' '+total+'" role="img" aria-label="Link41 QR code"><rect width="'+total+'" height="'+total+'" fill="'+bg+'"/><g fill="'+fg+'">'+svgModules+'</g>'+svgFinders+logoSvg+'</svg>';
+  let svgFrame='';if(frameStyle!=='none'){svgFrame='<rect x=".1" y=".1" width="'+(total-.2)+'" height="'+(total-.2)+'" fill="none" stroke="'+fg+'" stroke-width="'+(frameStyle==='thin'?'.05':'.08')+'"'+(frameStyle==='rounded'?' rx="1.5"':'')+'/>'+(frameStyle==='double'?'<rect x=".3" y=".3" width="'+(total-.6)+'" height="'+(total-.6)+'" fill="none" stroke="'+fg+'" stroke-width=".05"/>':'')};
+  currentQrSvg='<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 '+total+' '+total+'" role="img" aria-label="Link41 QR code"><rect width="'+total+'" height="'+total+'" fill="'+bg+'"/><g fill="'+fg+'">'+svgModules+'</g>'+svgFinders+logoSvg+svgFrame+'</svg>';
   $('#qr-image').src=currentQrDataUrl;$('#qr-image').classList.remove('hidden');$('#qr-message').textContent='Your customised QR code is ready.';$('#download-qr').disabled=false;$('#download-qr-svg').disabled=false;$('#download-qr-pdf').disabled=false;
  };
  if(currentQrLogo){
@@ -265,11 +282,66 @@ function openStandaloneQr(url,name){
  try{if(typeof window.QRCode!=='function')throw new Error('The built-in QR generator is unavailable. Please refresh the page.');qrMatrix(currentQrContent)}
  catch(err){$('#qr-message').textContent=err.message||'QR code generation failed.'}
 }
-$('#standalone-qr-form').addEventListener('submit',e=>{
- e.preventDefault();const url=$('#standalone-qr-url').value.trim(),name=$('#standalone-qr-name').value.trim();
- try{const parsed=new URL(url);if(!['http:','https:'].includes(parsed.protocol))throw new Error('Enter a valid web address starting with https:// or http://');openStandaloneQr(parsed.href,name)}
- catch(err){$('#standalone-qr-message').textContent=err.message||'Please enter a valid URL.'}
+
+function updateStudioQr(){
+ const url=$('#standalone-qr-url').value.trim();
+ if(!url){$('#studio-qr-preview').classList.add('hidden');$('#studio-qr-placeholder').classList.remove('hidden');$('#studio-save-link').disabled=true;return}
+ try{const parsed=new URL(url);if(!['http:','https:'].includes(parsed.protocol))throw new Error('Enter a valid http or https URL.');
+ currentQrSlug=($('#standalone-qr-name').value.trim()||'custom-qr').toLowerCase().replace(/[^a-z0-9_-]+/g,'-').replace(/^-+|-+$/g,'').slice(0,40)||'custom-qr';
+ currentQrContent=parsed.href;$('#qr-style').value=$('#studio-patterns .active')?.dataset.style||'square';$('#qr-corner-style').value=$('#studio-corners .active')?.dataset.corner||'square';$('#qr-foreground').value=$('#studio-foreground').value;$('#qr-background').value=$('#studio-background').value;$('#qr-corner-color').value=$('#studio-corner-color').value;$('#qr-logo-size').value=$('#studio-logo-size').value;window.qrFrameStyle=$('#studio-frames .active')?.dataset.frame||'none';$('#studio-qr-message').textContent='Updating preview…';qrMatrix(currentQrContent);
+ }catch(err){$('#studio-qr-message').textContent=err.message||'Enter a valid URL.';$('#studio-save-link').disabled=true}
+}
+$('#standalone-qr-form').addEventListener('submit',e=>{e.preventDefault();updateStudioQr()});
+$('#standalone-qr-url').addEventListener('change',updateStudioQr);
+$('#standalone-qr-url').addEventListener('input',()=>{if(/^https?:\/\//i.test($('#standalone-qr-url').value.trim()))updateStudioQr()});
+$('#standalone-qr-name').addEventListener('change',updateStudioQr);
+function syncStudioControls(){
+ $('#qr-style').value=$('#studio-patterns .active')?.dataset.style||'square';
+ $('#qr-corner-style').value=$('#studio-corners .active')?.dataset.corner||'square';
+ $('#qr-foreground').value=$('#studio-foreground').value;$('#qr-background').value=$('#studio-background').value;$('#qr-corner-color').value=$('#studio-corner-color').value;
+ $('#qr-logo-size').value=$('#studio-logo-size').value;$('#qr-logo-size-value').textContent=$('#studio-logo-size').value+'%';
+ refreshQr();
+}
+$('#studio-patterns').addEventListener('click',e=>{const b=e.target.closest('[data-style]');if(!b)return;$('#studio-patterns').querySelectorAll('button').forEach(x=>x.classList.toggle('active',x===b));syncStudioControls()});
+$('#studio-corners').addEventListener('click',e=>{const b=e.target.closest('[data-corner]');if(!b)return;$('#studio-corners').querySelectorAll('button').forEach(x=>x.classList.toggle('active',x===b));syncStudioControls()});
+$('#studio-frames').addEventListener('click',e=>{const b=e.target.closest('[data-frame]');if(!b)return;$('#studio-frames').querySelectorAll('button').forEach(x=>x.classList.toggle('active',x===b));window.qrFrameStyle=b.dataset.frame;refreshQr()});
+const qrPalettes={midnight:['#18243b','#ffffff','#18243b'],ocean:['#075985','#e0f2fe','#0369a1'],forest:['#14532d','#f0fdf4','#166534'],sunset:['#9a3412','#fff7ed','#c2410c'],berry:['#7e22ce','#faf5ff','#9333ea'],mono:['#111111','#ffffff','#111111']};
+$('#studio-presets').addEventListener('click',e=>{const b=e.target.closest('[data-preset]');if(!b)return;$('#studio-presets').querySelectorAll('button').forEach(x=>x.classList.toggle('active',x===b));const p=qrPalettes[b.dataset.preset];$('#studio-foreground').value=p[0];$('#studio-background').value=p[1];$('#studio-corner-color').value=p[2];syncStudioControls()});
+['studio-foreground','studio-background','studio-corner-color','studio-logo-size'].forEach(id=>$('#'+id).addEventListener('input',syncStudioControls));
+const socialLogoSvg={
+ instagram:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect x="8" y="8" width="84" height="84" rx="25" fill="#d62976"/><rect x="25" y="25" width="50" height="50" rx="15" fill="none" stroke="white" stroke-width="7"/><circle cx="50" cy="50" r="13" fill="none" stroke="white" stroke-width="7"/><circle cx="70" cy="30" r="5" fill="white"/></svg>',
+ facebook:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="48" fill="#1877f2"/><path fill="white" d="M56 88V56h11l2-13H56v-8c0-4 1-7 7-7h7V16c-3 0-7-1-12-1-12 0-20 7-20 21v7H27v13h11v32z"/></svg>',
+ whatsapp:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="48" r="42" fill="#25d366"/><path d="M29 75l4-13a27 27 0 1 1 10 9z" fill="none" stroke="white" stroke-width="6"/><path d="M40 35q-5 7 8 20t18 7l5-6-10-7-5 5q-7-2-11-10l4-5-6-8z" fill="white"/></svg>',
+ linkedin:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect x="6" y="6" width="88" height="88" rx="12" fill="#0a66c2"/><g fill="white"><circle cx="29" cy="31" r="7"/><path d="M22 43h14v36H22zM44 43h13v5q5-7 13-6 15 0 15 18v19H71V62q0-8-6-8t-7 8v17H44z"/></g></svg>',
+ youtube:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect x="5" y="19" width="90" height="62" rx="18" fill="#f00"/><path d="M43 35v30l25-15z" fill="white"/></svg>',
+ tiktok:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect x="5" y="5" width="90" height="90" rx="20" fill="#111"/><path d="M58 19v42a16 16 0 1 1-14-16v14a5 5 0 1 0 4 5V19h14q2 15 18 17v14q-13-1-22-10" fill="#25f4ee"/><path d="M63 15v42a16 16 0 1 1-14-16v14a5 5 0 1 0 4 5V15h14q2 15 18 17v14q-13-1-22-10" fill="#fe2c55"/></svg>',
+ x:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect x="5" y="5" width="90" height="90" rx="18" fill="#111"/><path d="M23 22h18l36 56H59zM73 22L31 78h-5l42-56z" fill="white"/></svg>'
+};
+function setStudioSocialLogo(value){
+ if(!value){currentQrLogo='';$('#studio-remove-logo').classList.add('hidden')}
+ else{currentQrLogo='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(socialLogoSvg[value]);$('#studio-remove-logo').classList.remove('hidden')}
+ $('#qr-logo-size-control').classList.toggle('hidden',!currentQrLogo);syncStudioControls();
+}
+$('#studio-social-logo').addEventListener('change',()=>setStudioSocialLogo($('#studio-social-logo').value));
+$('#studio-logo-file').addEventListener('change',()=>{
+ const file=$('#studio-logo-file').files&&$('#studio-logo-file').files[0];if(!file)return;
+ if(!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>2*1024*1024){toast('Choose a PNG, JPG or WebP logo under 2 MB.');$('#studio-logo-file').value='';return}
+ const reader=new FileReader();reader.onload=()=>{currentQrLogo=reader.result;$('#studio-social-logo').value='';$('#qr-logo-size-control').classList.remove('hidden');$('#studio-remove-logo').classList.remove('hidden');syncStudioControls()};reader.readAsDataURL(file)
 });
+$('#studio-remove-logo').addEventListener('click',()=>{currentQrLogo='';$('#studio-social-logo').value='';$('#studio-logo-file').value='';$('#studio-remove-logo').classList.add('hidden');$('#qr-logo-size-control').classList.add('hidden');syncStudioControls()});
+$('#studio-download-png').addEventListener('click',()=>$('#download-qr').click());
+$('#studio-download-svg').addEventListener('click',()=>$('#download-qr-svg').click());
+$('#studio-download-pdf').addEventListener('click',()=>$('#download-qr-pdf').click());
+$('#studio-save-link').addEventListener('click',async()=>{
+ const btn=$('#studio-save-link'),url=$('#standalone-qr-url').value.trim(),name=$('#standalone-qr-name').value.trim();
+ if(!currentUser){openAuth('signin');return}
+ if(!currentQrDataUrl||!/^https?:\/\//i.test(url))return;
+ btn.disabled=true;btn.textContent='Creating your short link…';
+ try{const data=await api({action:'create',url,slug:undefined,active_from:null,expires_at:null});if(!data.slug)throw new Error('Could not create your short link.');await loadLinks();currentQrSlug=data.slug;currentQrContent=shortUrl(data.slug);$('#standalone-qr-url').value=currentQrContent;$('#standalone-qr-name').value=name||data.slug;updateStudioQr();toast('Saved to My Links — your QR is ready there too.')}
+ catch(err){toast(err.message||'Could not save this QR design')}
+ finally{btn.disabled=false;btn.textContent='Create short link & save to My Links →'}
+});
+
 ['qr-foreground','qr-background','qr-style','qr-corner-style','qr-corner-color','qr-logo-size'].forEach(id=>$('#'+id).addEventListener('input',refreshQr));
 $('#qr-logo').addEventListener('change',()=>{
  const file=$('#qr-logo').files&&$('#qr-logo').files[0];if(!file)return;
