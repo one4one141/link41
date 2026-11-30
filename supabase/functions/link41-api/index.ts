@@ -97,6 +97,27 @@ Deno.serve(async (req) => {
       return reply({ url: data.destination_url });
     }
 
+
+    if (action === "page_public_get") {
+      const slug = String(body.slug || "").trim().toLowerCase();
+      if (!/^[a-z0-9_-]{3,35}$/.test(slug)) return reply({ error: "Page not found." }, 404);
+      const { data, error } = await db.from("link41_pages").select("id,slug,title,bio,avatar_url,theme,blocks,published").eq("slug", slug).eq("published", true).maybeSingle();
+      if (error) throw error;
+      if (!data) return reply({ error: "Page not found." }, 404);
+      await db.from("link41_pages").update({ page_views: (Number((data as any).page_views) || 0) + 1 }).eq("id", data.id);
+      return reply({ page: data });
+    }
+    if (action === "page_click") {
+      const slug = String(body.slug || "").trim().toLowerCase();
+      const index = Number(body.index);
+      if (!/^[a-z0-9_-]{3,35}$/.test(slug) || !Number.isInteger(index) || index < 0 || index > 29) return reply({ error: "Invalid page click." }, 400);
+      const { data, error } = await db.from("link41_pages").select("id,blocks,published").eq("slug", slug).eq("published", true).maybeSingle();
+      if (error) throw error;
+      if (!data || !Array.isArray(data.blocks) || !data.blocks[index]) return reply({ error: "Page not found." }, 404);
+      await db.from("link41_page_clicks").insert({ page_id: data.id, block_index: index });
+      return reply({ success: true });
+    }
+
     const user = await signedInUser();
     if (!user) return reply({ error: "Please sign in to manage your Link41 links." }, 401);
     const plan = await getPlan(user.id);
@@ -166,6 +187,56 @@ Deno.serve(async (req) => {
       return reply({ url: session.url });
     }
 
+
+
+    if (action === "page_list") {
+      if (plan !== "pro") return reply({ error: "Link41 Pages are available with Link41 Pro." }, 403);
+      const { data, error } = await db.from("link41_pages").select("id,slug,title,bio,avatar_url,theme,blocks,published,page_views,created_at,updated_at").eq("user_id", user.id).order("updated_at", { ascending: false });
+      if (error) throw error;
+      return reply({ pages: data || [] });
+    }
+    if (action === "page_save") {
+      if (plan !== "pro") return reply({ error: "Creating Link41 Pages requires an active Pro subscription." }, 403);
+      const id = body.id ? String(body.id) : null;
+      const title = String(body.title || "").trim().slice(0,70);
+      const slug = String(body.slug || "").trim().toLowerCase();
+      const bio = String(body.bio || "").trim().slice(0,240);
+      const avatar = String(body.avatar_url || "").trim();
+      const theme = ["midnight","light","ocean","sunset","forest","berry"].includes(String(body.theme)) ? String(body.theme) : "midnight";
+      const blocks = Array.isArray(body.blocks) ? body.blocks : [];
+      if (!title) return reply({ error: "Enter a page title." }, 400);
+      if (!/^[a-z0-9_-]{3,35}$/.test(slug) || reserved.has(slug)) return reply({ error: "Choose an available page address (3–35 letters, numbers, dashes or underscores)." }, 400);
+      if (avatar && (!/^https?:\/\//i.test(avatar) || avatar.length > 500)) return reply({ error: "Profile image URL must be a valid http or https address." }, 400);
+      if (!blocks.length || blocks.length > 30) return reply({ error: "Add between 1 and 30 links to your page." }, 400);
+      const cleanBlocks = [];
+      for (const item of blocks) {
+        const label = String(item?.title || "").trim().slice(0,50);
+        const url = String(item?.url || "").trim();
+        let parsed: URL;
+        try { parsed = new URL(url); } catch { return reply({ error: "Every page link needs a valid URL." }, 400); }
+        if (!label || !["http:","https:"].includes(parsed.protocol) || url.length > 500) return reply({ error: "Every page link needs button text and a valid http or https URL." }, 400);
+        cleanBlocks.push({ title: label, url: parsed.toString() });
+      }
+      const published = body.published === true;
+      const record = { user_id: user.id, slug, title, bio, avatar_url: avatar || null, theme, blocks: cleanBlocks, published, updated_at: new Date().toISOString() };
+      let query;
+      if (id) query = db.from("link41_pages").update(record).eq("id", id).eq("user_id", user.id).select("id,slug,title,bio,avatar_url,theme,blocks,published,page_views,created_at,updated_at").maybeSingle();
+      else query = db.from("link41_pages").insert(record).select("id,slug,title,bio,avatar_url,theme,blocks,published,page_views,created_at,updated_at").maybeSingle();
+      const { data, error } = await query;
+      if (error?.code === "23505") return reply({ error: "That page address is already in use. Choose another." }, 409);
+      if (error) throw error;
+      if (!data) return reply({ error: "Page not found." }, 404);
+      return reply({ page: data });
+    }
+    if (action === "page_delete") {
+      if (plan !== "pro") return reply({ error: "Managing Link41 Pages requires an active Pro subscription." }, 403);
+      const id = String(body.id || "");
+      if (!/^[0-9a-f-]{36}$/i.test(id)) return reply({ error: "Invalid page ID." }, 400);
+      const { data, error } = await db.from("link41_pages").delete().eq("id", id).eq("user_id", user.id).select("id").maybeSingle();
+      if (error) throw error;
+      if (!data) return reply({ error: "Page not found." }, 404);
+      return reply({ success: true });
+    }
 
     if (action === "bulk_create") {
       if (plan !== "pro") return reply({ error: "Bulk link creation is available with Link41 Pro." }, 403);
