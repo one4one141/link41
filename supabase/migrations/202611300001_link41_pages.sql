@@ -30,3 +30,6 @@ revoke all on public.link41_pages from anon, authenticated;
 revoke all on public.link41_page_clicks from anon, authenticated;
 grant all on public.link41_pages to service_role;
 grant all on public.link41_page_clicks to service_role;
+
+revoke all on sequence public.link41_page_clicks_id_seq from anon, authenticated;
+grant usage, select on sequence public.link41_page_clicks_id_seq to service_role;
