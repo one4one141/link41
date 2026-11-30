@@ -444,3 +444,91 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
  .shell.signed-in .link-destination{font-size:10px}
  .shell.signed-in .row-actions button{font-size:10px;padding:8px 10px}
 }
+
+
+/* Link41 Overview — practical signed-in home dashboard */
+.shell.signed-in #view-home{display:block}
+.shell.signed-in #view-home>.hero{display:none}
+.shell.signed-in #view-home>.dashboard-welcome{position:relative;display:flex;align-items:center;justify-content:space-between;gap:24px;min-height:176px;margin:0 0 26px;padding:34px 38px;overflow:hidden;border:1px solid #e4e2fa;border-radius:18px;background:linear-gradient(110deg,#fff 0%,#f6f5ff 64%,#eeecff 100%);box-shadow:0 10px 30px #20264a08}
+.shell.signed-in #view-home>.dashboard-welcome:after{content:"41";position:absolute;right:175px;top:-48px;font:900 220px Manrope,sans-serif;letter-spacing:-18px;color:#6c5ce7;opacity:.045;pointer-events:none}
+.shell.signed-in .dashboard-welcome>div{position:relative;z-index:1}
+.shell.signed-in .dashboard-welcome .hero-kicker{display:inline-flex;margin-bottom:12px;font-size:11px;font-weight:800;letter-spacing:1.8px;color:#6b5be5}
+.shell.signed-in .dashboard-welcome h2{margin:0;font-size:34px;line-height:1.15;letter-spacing:-1.2px;color:#1c2942}
+.shell.signed-in .dashboard-welcome p{margin:10px 0 0;font-size:15px;line-height:1.55;color:#78849a}
+.shell.signed-in .dashboard-welcome .welcome-link{position:relative;z-index:1;flex:none;min-height:50px;padding:0 22px;font-size:14px;border-radius:10px}
+.shell.signed-in #plan-strip{display:flex;align-items:center;justify-content:space-between;gap:18px;margin:0 0 25px;padding:17px 22px;border:1px solid #e8eaf2;border-radius:13px;background:#fff;box-shadow:0 5px 18px #17213a05}
+.shell.signed-in #plan-strip>div{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.shell.signed-in #plan-strip .plan-pill{grid-row:auto}
+.shell.signed-in #plan-usage{font-size:14px;font-weight:800;color:#34415a}
+.shell.signed-in #plan-hint{font-size:12px;color:#929daf}
+.shell.signed-in #plan-strip>.text-link{font-size:13px;font-weight:800;white-space:nowrap}
+.shell.signed-in #create-card{position:relative;margin:0 0 25px;padding:28px 32px;border:1px solid #e5e8f1;border-radius:16px;background:#fff;box-shadow:0 7px 24px #17213a07}
+.shell.signed-in #create-card .section-heading{margin-bottom:22px}
+.shell.signed-in #create-card .section-heading>div{display:flex;align-items:center;gap:12px}
+.shell.signed-in #create-card .section-heading h3{font-size:22px;margin:0;color:#1e2b43}
+.shell.signed-in #create-card .section-heading .mini-icon{display:grid;place-items:center;width:42px;height:42px;border-radius:12px;background:#efedff;color:#6657df;font-size:25px}
+.shell.signed-in #create-card .live-pill{font-size:10px;padding:7px 10px;border-radius:20px;background:#eaf8f1;color:#20865e}
+.shell.signed-in #create-form>label{display:block;margin-bottom:9px;font-size:13px;font-weight:800;color:#4d5a70}
+.shell.signed-in #create-form .url-input{height:58px;border:1px solid #dfe4ee;border-radius:10px;background:#fbfcff}
+.shell.signed-in #create-form .url-input input{font-size:16px}
+.shell.signed-in #create-form .form-bottom{display:flex;align-items:flex-end;gap:16px;margin-top:16px}
+.shell.signed-in #create-form .custom-field{flex:1;min-width:0}
+.shell.signed-in #create-form .custom-field>label{display:block;margin-bottom:8px;font-size:12px;font-weight:800;color:#59667c}
+.shell.signed-in #create-form .slug-input{height:50px;border-radius:9px}
+.shell.signed-in #create-form .slug-input input{font-size:14px}
+.shell.signed-in #create-form #create-btn{height:50px;min-width:190px}
+.shell.signed-in #pro-scheduling{margin-top:20px;padding:16px 18px;border-radius:11px}
+.shell.signed-in #account-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin:0 0 25px}
+.shell.signed-in #account-stats .stat-card{position:relative;min-height:132px;padding:22px 24px;border:1px solid #e8ebf2;border-radius:15px;background:#fff;box-shadow:0 5px 20px #17213a05}
+.shell.signed-in #account-stats .stat-top{font-size:13px;font-weight:700;color:#748198}
+.shell.signed-in #account-stats .stat-card>strong{display:block;margin-top:12px;font-size:36px;line-height:1.1;letter-spacing:-1px;color:#1e2b43}
+.shell.signed-in #account-stats .stat-card>small{display:block;margin-top:7px;font-size:12px;color:#9aa5b5}
+.shell.signed-in #account-stats .stat-icon{width:38px;height:38px;border-radius:11px;background:#f0efff;color:#6757e8;font-size:19px}
+.shell.signed-in #recent-card{padding:27px 30px;border:1px solid #e8ebf2;border-radius:16px;background:#fff;box-shadow:0 5px 20px #17213a05}
+.shell.signed-in #recent-card .content-head{margin-bottom:19px}
+.shell.signed-in #recent-card .content-head h3{font-size:21px}
+.shell.signed-in #recent-card .content-head p{font-size:13px}
+.shell.signed-in #recent-links .link-row{grid-template-columns:44px minmax(220px,1fr) 95px auto;padding:17px 18px}
+.shell.signed-in #recent-links .link-primary>a{font-size:15px}
+.shell.signed-in #recent-links .link-destination{font-size:12px}
+.shell.signed-in #recent-links .row-actions button{font-size:11px;padding:9px 12px}
+.shell.signed-in #recent-card .text-link{font-size:13px;font-weight:800}
+@media(max-width:900px){
+ .shell.signed-in #view-home>.dashboard-welcome{padding:26px 25px}
+ .shell.signed-in #view-home>.dashboard-welcome h2{font-size:28px}
+ .shell.signed-in #create-form .form-bottom{align-items:stretch;flex-direction:column}
+ .shell.signed-in #create-form #create-btn{width:100%}
+ .shell.signed-in #recent-links .link-row{grid-template-columns:40px minmax(160px,1fr) 75px}
+ .shell.signed-in #recent-links .row-actions{grid-column:2/-1;justify-content:flex-start}
+}
+@media(max-width:720px){
+ .shell.signed-in #view-home>.dashboard-welcome{align-items:flex-start;flex-direction:column;min-height:0;padding:24px 21px}
+ .shell.signed-in #view-home>.dashboard-welcome:after{right:0;top:-22px;font-size:150px}
+ .shell.signed-in #view-home>.dashboard-welcome h2{font-size:25px}
+ .shell.signed-in #view-home>.dashboard-welcome p{font-size:13px}
+ .shell.signed-in #view-home>.dashboard-welcome .welcome-link{width:100%;min-height:46px}
+ .shell.signed-in #plan-strip{align-items:flex-start;flex-direction:column;padding:15px 16px}
+ .shell.signed-in #plan-strip>div{gap:7px 9px}
+ .shell.signed-in #plan-usage{font-size:12px}
+ .shell.signed-in #plan-hint{width:100%;font-size:11px}
+ .shell.signed-in #create-card{padding:22px 18px}
+ .shell.signed-in #create-card .section-heading h3{font-size:19px}
+ .shell.signed-in #create-form .url-input{height:54px}
+ .shell.signed-in #create-form .url-input input{font-size:14px}
+ .shell.signed-in #account-stats{gap:9px}
+ .shell.signed-in #account-stats .stat-card{min-height:112px;padding:15px 12px}
+ .shell.signed-in #account-stats .stat-top{font-size:10px}
+ .shell.signed-in #account-stats .stat-card>strong{font-size:25px;margin-top:10px}
+ .shell.signed-in #account-stats .stat-card>small{font-size:9px}
+ .shell.signed-in #account-stats .stat-icon{width:30px;height:30px;font-size:15px}
+ .shell.signed-in #recent-card{padding:19px 14px}
+ .shell.signed-in #recent-card .content-head h3{font-size:18px}
+ .shell.signed-in #recent-links .link-row{grid-template-columns:34px minmax(0,1fr) 55px;padding:14px 11px}
+ .shell.signed-in #recent-links .link-primary>a{font-size:13px}
+ .shell.signed-in #recent-links .link-destination{font-size:10px}
+ .shell.signed-in #recent-links .row-actions{grid-column:1/-1;padding-left:0}
+}
+@media(max-width:390px){
+ .shell.signed-in #account-stats{grid-template-columns:1fr}
+ .shell.signed-in #account-stats .stat-card{min-height:90px}
+}
