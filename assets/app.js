@@ -293,6 +293,7 @@ function updateStudioQr(){
 }
 $('#standalone-qr-form').addEventListener('submit',e=>{e.preventDefault();updateStudioQr()});
 $('#standalone-qr-url').addEventListener('change',updateStudioQr);
+$('#standalone-qr-url').addEventListener('input',()=>{if(/^https?:\/\//i.test($('#standalone-qr-url').value.trim()))updateStudioQr()});
 $('#standalone-qr-name').addEventListener('change',updateStudioQr);
 function syncStudioControls(){
  $('#qr-style').value=$('#studio-patterns .active')?.dataset.style||'square';
