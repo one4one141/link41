@@ -101,7 +101,7 @@ Deno.serve(async (req) => {
     if (action === "page_public_get") {
       const slug = String(body.slug || "").trim().toLowerCase();
       if (!/^[a-z0-9_-]{3,35}$/.test(slug)) return reply({ error: "Page not found." }, 404);
-      const { data, error } = await db.from("link41_pages").select("id,slug,title,bio,avatar_url,theme,blocks,published").eq("slug", slug).eq("published", true).maybeSingle();
+      const { data, error } = await db.from("link41_pages").select("id,slug,title,bio,avatar_url,theme,blocks,published,page_views").eq("slug", slug).eq("published", true).maybeSingle();
       if (error) throw error;
       if (!data) return reply({ error: "Page not found." }, 404);
       await db.from("link41_pages").update({ page_views: (Number((data as any).page_views) || 0) + 1 }).eq("id", data.id);
