@@ -517,10 +517,10 @@ $('#page-new-btn').onclick=()=>{resetPageEditor();$('#page-editor-title').scroll
 $('#page-add-link').onclick=()=>addPageBlock();
 $('#page-save-draft').onclick=()=>savePage(false);
 $('#page-editor-form').addEventListener('submit',e=>{e.preventDefault();savePage(true)});
-$('#page-preview-btn').onclick=()=>{const p=collectPage();if(!p.title||!p.blocks.length){setMessage($('#page-editor-message'),'Add a title and at least one link to preview.',true);return}const preview={...p,published:true};renderPublicPage(preview,true);window.open(location.origin+(cfg.BASE_PATH||'')+'/?preview=1','_blank','noopener');};
+$('#page-preview-btn').onclick=()=>{const p=collectPage();if(!p.title||!p.blocks.length){setMessage($('#page-editor-message'),'Add a title and at least one link to preview.',true);return}document.querySelector('.shell').classList.add('hidden');$('#public-page').classList.remove('hidden');renderPublicPage({...p,published:true},true);};
 async function renderPublicPage(page,preview=false){
  const root=$('#public-page');const theme=page.theme||'midnight';root.className='public-page theme-'+theme;root.innerHTML='<main class="public-page-card">'+(page.avatar_url?'<img class="public-avatar" src="'+escapeHtml(page.avatar_url)+'" alt="" referrerpolicy="no-referrer">':'<div class="public-avatar public-avatar-fallback">41</div>')+'<h1>'+escapeHtml(page.title)+'</h1>'+(page.bio?'<p class="public-bio">'+escapeHtml(page.bio)+'</p>':'')+'<div class="public-page-links">'+(page.blocks||[]).map((b,i)=>'<a class="public-page-link" href="'+escapeHtml(b.url)+'" target="_blank" rel="noopener" data-page-click="'+i+'">'+escapeHtml(b.title)+' <span>↗</span></a>').join('')+'</div><small class="public-page-brand">Made with <b>Link41</b></small></main>';
- root.querySelectorAll('[data-page-click]').forEach(a=>a.addEventListener('click',()=>{if(!preview&&page.slug)api({action:'page_click',slug:page.slug,index:Number(a.dataset.pageClick)}).catch(()=>{})}));
+ root.querySelectorAll('[data-page-click]').forEach(a=>a.addEventListener('click',()=>{if(!preview&&page.slug)api({action:'page_click',slug:page.slug,index:Number(a.dataset.pageClick)}).catch(()=>{})}));if(preview){const back=document.createElement('button');back.className='public-preview-back';back.textContent='← Back to editor';back.onclick=()=>{root.classList.add('hidden');document.querySelector('.shell').classList.remove('hidden')};root.querySelector('.public-page-card').appendChild(back);}
 }
 async function loadPublicPage(){
  const slug=new URLSearchParams(location.search).get('page');if(!slug)return false;
@@ -528,3 +528,5 @@ async function loadPublicPage(){
  try{const data=await api({action:'page_public_get',slug});await renderPublicPage(data.page)}catch(e){$('#public-page').innerHTML='<div class="public-not-found"><span>41</span><h1>Page not found</h1><p>This Link41 Page may have been unpublished or the address may be incorrect.</p><a href="'+(location.origin+(cfg.BASE_PATH||'')+'/')+'">Go to Link41</a></div>'}
  return true;
 }
+
+loadPublicPage();
