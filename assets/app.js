@@ -29,7 +29,7 @@ function updateAuthUI(){
  $('#auth-open').classList.toggle('hidden',signed);$('#signout-btn').classList.toggle('hidden',!signed);
  $('#signed-out-panel').classList.toggle('hidden',signed);$('#hero-register').classList.toggle('hidden',signed);
  $('#create-card').classList.toggle('hidden',!signed);$('#account-stats').classList.toggle('hidden',!signed);$('#recent-card').classList.toggle('hidden',!signed);$('#plan-strip').classList.toggle('hidden',!signed);
- if(!signed){links=[];planInfo={plan:'free',activeLinks:0,linkLimit:25};render();$('#all-links').innerHTML='<div class="empty-state">Sign in to see your links.</div>';}
+ if(!signed){links=[];planInfo={plan:'free',activeLinks:0,linkLimit:25};updatePlanUI();render();$('#all-links').innerHTML='<div class="empty-state">Sign in to see your links.</div>';}
 }
 function updatePlanUI(){
  const pro=planInfo.plan==='pro';$('#plan-pill').textContent=pro?'PRO PLAN':'FREE PLAN';
