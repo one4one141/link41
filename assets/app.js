@@ -288,7 +288,7 @@ function updateStudioQr(){
  if(!url){$('#studio-qr-preview').classList.add('hidden');$('#studio-qr-placeholder').classList.remove('hidden');$('#studio-save-link').disabled=true;return}
  try{const parsed=new URL(url);if(!['http:','https:'].includes(parsed.protocol))throw new Error('Enter a valid http or https URL.');
  currentQrSlug=($('#standalone-qr-name').value.trim()||'custom-qr').toLowerCase().replace(/[^a-z0-9_-]+/g,'-').replace(/^-+|-+$/g,'').slice(0,40)||'custom-qr';
- currentQrContent=parsed.href;$('#studio-qr-message').textContent='Updating preview…';qrMatrix(currentQrContent);
+ currentQrContent=parsed.href;$('#qr-style').value=$('#studio-patterns .active')?.dataset.style||'square';$('#qr-corner-style').value=$('#studio-corners .active')?.dataset.corner||'square';$('#qr-foreground').value=$('#studio-foreground').value;$('#qr-background').value=$('#studio-background').value;$('#qr-corner-color').value=$('#studio-corner-color').value;$('#qr-logo-size').value=$('#studio-logo-size').value;window.qrFrameStyle=$('#studio-frames .active')?.dataset.frame||'none';$('#studio-qr-message').textContent='Updating preview…';qrMatrix(currentQrContent);
  }catch(err){$('#studio-qr-message').textContent=err.message||'Enter a valid URL.';$('#studio-save-link').disabled=true}
 }
 $('#standalone-qr-form').addEventListener('submit',e=>{e.preventDefault();updateStudioQr()});
