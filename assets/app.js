@@ -43,11 +43,11 @@ function updatePlanUI(){
  $('#qr-pro-controls').classList.toggle('hidden',!pro);$('#qr-free-note').classList.toggle('hidden',pro);$('#download-qr-svg').classList.toggle('hidden',!pro);$('#download-qr-pdf').classList.toggle('hidden',!pro);
 }
 function showView(view){
- const valid=['home','links','analytics','pricing'].includes(view)?view:'home';
+ const valid=['home','links','qrcodes','analytics','pricing'].includes(view)?view:'home';
  document.querySelectorAll('.view').forEach(v=>v.classList.add('hidden'));$('#view-'+valid).classList.remove('hidden');
  document.querySelectorAll('.nav-item').forEach(a=>a.classList.toggle('active',a.dataset.view===valid));
- $('#page-title').textContent=({home:'Overview',links:'My links',analytics:'Analytics',pricing:'Plans & pricing'})[valid];
- if(currentUser&&valid!=='home')loadLinks();if(currentUser&&valid==='analytics')loadAnalytics();
+ $('#page-title').textContent=({home:'Overview',links:'My links',qrcodes:'QR codes',analytics:'Analytics',pricing:'Plans & pricing'})[valid];
+ if(currentUser&&valid!=='home')loadLinks();if(currentUser&&valid==='analytics')loadAnalytics();if(valid==='qrcodes')renderQrSavedLinks();
 }
 window.addEventListener('hashchange',()=>showView(location.hash.slice(1)||'home'));
 document.querySelectorAll('.nav-item').forEach(a=>a.addEventListener('click',()=>showView(a.dataset.view)));
@@ -159,7 +159,7 @@ document.addEventListener('click',async e=>{
  const qr=e.target.closest('[data-qr]');if(qr)openQr(qr.dataset.qr);
  const del=e.target.closest('[data-delete]');if(del){if(!confirm('Disable and remove this link from your dashboard? Existing visitors will no longer be redirected.'))return;del.disabled=true;try{await api({action:'delete',id:del.dataset.delete});await loadLinks();toast('Link deleted')}catch(err){toast(err.message||'Could not delete link');del.disabled=false}}
 });
-let currentQrDataUrl='',currentQrSvg='',currentQrSlug='',currentQrLogo='';
+let currentQrDataUrl='',currentQrSvg='',currentQrSlug='',currentQrLogo='',currentQrContent='';
 function downloadBlob(blob,name){const a=document.createElement('a'),url=URL.createObjectURL(blob);a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)}
 function qrMatrix(url){
  const holder=document.createElement('div');
@@ -239,14 +239,36 @@ function qrMatrix(url){
  }else finishExport();
 }
 function openQr(slug){
- currentQrSlug=slug;currentQrDataUrl='';currentQrSvg='';
+ currentQrSlug=slug;currentQrContent=shortUrl(slug);currentQrDataUrl='';currentQrSvg='';
  const image=$('#qr-image');image.removeAttribute('src');image.classList.add('hidden');
  $('#qr-url-label').textContent=shortUrl(slug);$('#qr-modal').classList.remove('hidden');
  $('#qr-message').textContent='Generating your QR code…';$('#download-qr').disabled=true;$('#download-qr-svg').disabled=true;$('#download-qr-pdf').disabled=true;
- try{if(typeof window.QRCode!=='function')throw new Error('The built-in QR generator is unavailable. Please refresh the page.');qrMatrix(shortUrl(slug))}
+ try{if(typeof window.QRCode!=='function')throw new Error('The built-in QR generator is unavailable. Please refresh the page.');qrMatrix(currentQrContent)}
  catch(err){$('#qr-message').textContent=err.message||'QR code generation failed. Please try again.';toast('QR code could not be generated')}
 }
-function refreshQr(){if(currentQrSlug){$('#qr-message').textContent='Updating your QR code…';$('#download-qr').disabled=true;$('#download-qr-svg').disabled=true;$('#download-qr-pdf').disabled=true;try{qrMatrix(shortUrl(currentQrSlug))}catch(err){$('#qr-message').textContent=err.message||'Could not update QR code.'}}}
+function refreshQr(){if(currentQrContent){$('#qr-message').textContent='Updating your QR code…';$('#download-qr').disabled=true;$('#download-qr-svg').disabled=true;$('#download-qr-pdf').disabled=true;try{qrMatrix(currentQrContent)}catch(err){$('#qr-message').textContent=err.message||'Could not update QR code.'}}}
+
+function renderQrSavedLinks(){
+ const host=$('#qr-saved-links');if(!host)return;
+ if(!currentUser){host.innerHTML='<div class="empty-state">Sign in to create QR codes from your saved short links.</div>';return}
+ if(!links.length){host.innerHTML='<div class="empty-state">You have no saved links yet. Create a short link first, or use the form above for a standalone QR code.</div>';return}
+ host.innerHTML=links.slice(0,12).map(l=>'<article class="qr-saved-link"><div class="qr-saved-icon">↗</div><div><b>'+escapeHtml(l.slug)+'</b><span>'+escapeHtml(l.destination_url)+'</span></div><button type="button" data-qr="'+escapeHtml(l.slug)+'">Design QR →</button></article>').join('');
+}
+function openStandaloneQr(url,name){
+ currentQrSlug=(name||'custom-qr').toLowerCase().replace(/[^a-z0-9_-]+/g,'-').replace(/^-+|-+$/g,'').slice(0,40)||'custom-qr';
+ currentQrContent=url;currentQrDataUrl='';currentQrSvg='';currentQrLogo='';
+ $('#qr-logo').value='';$('#qr-remove-logo').classList.add('hidden');$('#qr-logo-size-control').classList.add('hidden');
+ const image=$('#qr-image');image.removeAttribute('src');image.classList.add('hidden');
+ $('#qr-url-label').textContent=url;$('#qr-modal').classList.remove('hidden');
+ $('#qr-message').textContent='Generating your QR code…';$('#download-qr').disabled=true;$('#download-qr-svg').disabled=true;$('#download-qr-pdf').disabled=true;
+ try{if(typeof window.QRCode!=='function')throw new Error('The built-in QR generator is unavailable. Please refresh the page.');qrMatrix(currentQrContent)}
+ catch(err){$('#qr-message').textContent=err.message||'QR code generation failed.'}
+}
+$('#standalone-qr-form').addEventListener('submit',e=>{
+ e.preventDefault();const url=$('#standalone-qr-url').value.trim(),name=$('#standalone-qr-name').value.trim();
+ try{const parsed=new URL(url);if(!['http:','https:'].includes(parsed.protocol))throw new Error('Enter a valid web address starting with https:// or http://');openStandaloneQr(parsed.href,name)}
+ catch(err){$('#standalone-qr-message').textContent=err.message||'Please enter a valid URL.'}
+});
 ['qr-foreground','qr-background','qr-style','qr-corner-style','qr-corner-color','qr-logo-size'].forEach(id=>$('#'+id).addEventListener('input',refreshQr));
 $('#qr-logo').addEventListener('change',()=>{
  const file=$('#qr-logo').files&&$('#qr-logo').files[0];if(!file)return;
