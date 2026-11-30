@@ -13,11 +13,13 @@ function render(){
  const total=links.reduce((n,l)=>n+Number(l.click_count||0),0);
  $('#stat-links').textContent=links.length;$('#stat-clicks').textContent=total;$('#stat-qr').textContent=links.length;
  const sorted=[...links].sort((a,b)=>Number(b.click_count||0)-Number(a.click_count||0));$('#top-link').textContent=sorted[0]?sorted[0].slug:'—';
- const timing=l=>{const now=Date.now();if(l.active_from&&new Date(l.active_from).getTime()>now)return 'Scheduled · starts '+new Date(l.active_from).toLocaleString();if(l.expires_at&&new Date(l.expires_at).getTime()<=now)return 'Expired · '+new Date(l.expires_at).toLocaleDateString();if(l.expires_at)return 'Expires '+new Date(l.expires_at).toLocaleString();return ''};
- const row=l=>`<div class="link-row"><div class="link-avatar">↗</div><div class="link-info"><a href="${escapeHtml(shortUrl(l.slug))}" target="_blank" rel="noopener">${escapeHtml(shortUrl(l.slug))}</a><span>${escapeHtml(l.destination_url)}</span>${timing(l)?`<small class="link-timing">${escapeHtml(timing(l))}</small>`:''}</div><div class="link-clicks"><b>${Number(l.click_count||0)}</b><small>clicks</small></div><div class="row-actions"><button data-copy="${escapeHtml(l.slug)}">Copy</button><button data-qr="${escapeHtml(l.slug)}">QR</button><button data-edit="${escapeHtml(l.id)}">Edit</button><button data-delete="${escapeHtml(l.id)}">Delete</button></div></div>`;
+ const linkStatus=l=>{const now=Date.now();if(l.active_from&&new Date(l.active_from).getTime()>now)return {key:'scheduled',label:'Scheduled'};if(l.expires_at&&new Date(l.expires_at).getTime()<=now)return {key:'expired',label:'Expired'};return {key:'active',label:'Active'}};
+ const timing=l=>{const now=Date.now();if(l.active_from&&new Date(l.active_from).getTime()>now)return 'Starts '+new Date(l.active_from).toLocaleString();if(l.expires_at&&new Date(l.expires_at).getTime()<=now)return 'Expired '+new Date(l.expires_at).toLocaleDateString();if(l.expires_at)return 'Expires '+new Date(l.expires_at).toLocaleDateString();return 'Created '+(l.created_at?new Date(l.created_at).toLocaleDateString():'Link41 link')};
+ const row=l=>{const status=linkStatus(l);return `<article class="link-row"><div class="link-avatar">↗</div><div class="link-info"><div class="link-primary"><a href="${escapeHtml(shortUrl(l.slug))}" target="_blank" rel="noopener">${escapeHtml(shortUrl(l.slug))}</a><span class="link-status status-${status.key}">${status.label}</span></div><span class="link-destination" title="${escapeHtml(l.destination_url)}">${escapeHtml(l.destination_url)}</span><div class="link-meta"><span>/s/${escapeHtml(l.slug)}</span><span>·</span><span>${escapeHtml(timing(l))}</span></div></div><div class="link-clicks"><b>${Number(l.click_count||0).toLocaleString()}</b><small>Total clicks</small></div><div class="row-actions"><button data-copy="${escapeHtml(l.slug)}" title="Copy short link">Copy</button><button data-qr="${escapeHtml(l.slug)}" title="Open QR code">QR code</button><button data-edit="${escapeHtml(l.id)}" title="Edit link">Edit</button><button data-delete="${escapeHtml(l.id)}" title="Delete link">Delete</button></div></article>`};
  const empty='<div class="empty-state">No links yet. Create your first one from Overview.</div>';
  const query=($('#link-search')?.value||'').trim().toLowerCase();
- const filtered=links.filter(l=>!query||String(l.slug||'').toLowerCase().includes(query)||String(l.destination_url||'').toLowerCase().includes(query));
+ const statusFilter=$('#link-status-filter')?.value||'all';
+ const filtered=links.filter(l=>{const matchesQuery=!query||String(l.slug||'').toLowerCase().includes(query)||String(l.destination_url||'').toLowerCase().includes(query)||shortUrl(l.slug).toLowerCase().includes(query);const matchesStatus=statusFilter==='all'||linkStatus(l).key===statusFilter;return matchesQuery&&matchesStatus});
  $('#recent-links').innerHTML=links.length?links.slice(0,4).map(row).join(''):empty;
  $('#all-links').innerHTML=filtered.length?filtered.map(row).join(''):(query?'<div class="empty-state">No links match that search. Try another word or URL.</div>':empty);
  const count=$('#link-results-count');if(count)count.textContent=query?`${filtered.length} matching ${filtered.length===1?'link':'links'}`:`${links.length} ${links.length===1?'saved link':'saved links'}`;
@@ -351,6 +353,7 @@ $('#bulk-import-btn').onclick=async()=>{
 };
 
 $('#link-search').addEventListener('input',render);
+$('#link-status-filter').addEventListener('change',render);
 $('#free-plan-btn').onclick=()=>currentUser?toast('You are already on the Free plan.'):openAuth('signup');
 $('#upgrade-btn').onclick=async()=>{
  if(!currentUser){openAuth('signin');return}
