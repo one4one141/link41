@@ -29,7 +29,7 @@ function updateAuthUI(){
  $('#auth-open').classList.toggle('hidden',signed);$('#signout-btn').classList.toggle('hidden',!signed);
  $('#signed-out-panel').classList.toggle('hidden',signed);$('#hero-register').classList.toggle('hidden',signed);
  $('#create-card').classList.toggle('hidden',!signed);$('#account-stats').classList.toggle('hidden',!signed);$('#recent-card').classList.toggle('hidden',!signed);$('#plan-strip').classList.toggle('hidden',!signed);
- if(!signed){links=[];planInfo={plan:'free',activeLinks:0,linkLimit:25};render();$('#all-links').innerHTML='<div class="empty-state">Sign in to see your links.</div>';}
+ if(!signed){links=[];planInfo={plan:'free',activeLinks:0,linkLimit:25};updatePlanUI();render();$('#all-links').innerHTML='<div class="empty-state">Sign in to see your links.</div>';}
 }
 function updatePlanUI(){
  const pro=planInfo.plan==='pro';$('#plan-pill').textContent=pro?'PRO PLAN':'FREE PLAN';
@@ -40,14 +40,14 @@ function updatePlanUI(){
  $('#upgrade-btn').disabled=false;
  $('#pro-scheduling-locked').classList.toggle('hidden',pro);$('#pro-scheduling-fields').classList.toggle('hidden',!pro);
  $('#bulk-import-locked').classList.toggle('hidden',pro);$('#bulk-import-controls').classList.toggle('hidden',!pro);
- $('#qr-pro-controls').classList.toggle('hidden',!pro);$('#qr-free-note').classList.toggle('hidden',pro);$('#download-qr-svg').classList.toggle('hidden',!pro);$('#download-qr-pdf').classList.toggle('hidden',!pro);
+ $('#qr-pro-controls').classList.toggle('hidden',!pro);if($('#pages-locked')){$('#pages-locked').classList.toggle('hidden',pro);$('#pages-workspace').classList.toggle('hidden',!pro);}$('#qr-free-note').classList.toggle('hidden',pro);$('#download-qr-svg').classList.toggle('hidden',!pro);$('#download-qr-pdf').classList.toggle('hidden',!pro);
 }
 function showView(view){
- const valid=['home','links','qrcodes','analytics','pricing'].includes(view)?view:'home';
+ const valid=['home','links','qrcodes','analytics','pages','pricing'].includes(view)?view:'home';
  document.querySelectorAll('.view').forEach(v=>v.classList.add('hidden'));$('#view-'+valid).classList.remove('hidden');
  document.querySelectorAll('.nav-item').forEach(a=>a.classList.toggle('active',a.dataset.view===valid));
- $('#page-title').textContent=({home:'Overview',links:'My links',qrcodes:'QR codes',analytics:'Analytics',pricing:'Plans & pricing'})[valid];
- if(currentUser&&valid!=='home')loadLinks();if(currentUser&&valid==='analytics')loadAnalytics();if(valid==='qrcodes')renderQrSavedLinks();
+ $('#page-title').textContent=({home:'Overview',links:'My links',qrcodes:'QR codes',analytics:'Analytics',pages:'Link41 Pages',pricing:'Plans & pricing'})[valid];
+ if(currentUser&&valid!=='home')loadLinks();if(currentUser&&valid==='analytics')loadAnalytics();if(valid==='qrcodes')renderQrSavedLinks();if(currentUser&&valid==='pages')loadPages();
 }
 window.addEventListener('hashchange',()=>showView(location.hash.slice(1)||'home'));
 document.querySelectorAll('.nav-item').forEach(a=>a.addEventListener('click',()=>showView(a.dataset.view)));
@@ -470,3 +470,63 @@ async function init(){
  client.auth.onAuthStateChange((_event,session)=>{currentUser=session?.user||null;updateAuthUI();if(currentUser)loadLinks()});
 }
 init();
+
+
+// Link41 Pages — Pro landing-page builder.
+let pageRecords=[], editingPage=null;
+function pageUrl(slug){return location.origin+(cfg.BASE_PATH||'')+'/?page='+encodeURIComponent(slug)}
+function addPageBlock(title='',url=''){
+ const row=document.createElement('div');row.className='page-block-row';
+ row.innerHTML='<div class="page-block-fields"><label>Button text<input class="page-block-title" maxlength="50" placeholder="My website" value="'+escapeHtml(title)+'"></label><label>Destination URL<input class="page-block-url" type="url" maxlength="500" placeholder="https://example.com" value="'+escapeHtml(url)+'"></label></div><button type="button" class="page-block-remove" aria-label="Remove link">×</button>';
+ row.querySelector('.page-block-remove').onclick=()=>row.remove();$('#page-blocks').appendChild(row);
+}
+function resetPageEditor(){
+ editingPage=null;$('#page-id').value='';$('#page-title-input').value='';$('#page-slug-input').value='';$('#page-bio-input').value='';$('#page-avatar-input').value='';$('#page-theme-input').value='midnight';$('#page-blocks').innerHTML='';$('#page-editor-title').textContent='Create your page';$('#page-publish-btn').textContent='Publish page →';setMessage($('#page-editor-message'),'');addPageBlock();
+}
+function editPage(page){
+ editingPage=page;$('#page-id').value=page.id;$('#page-title-input').value=page.title||'';$('#page-slug-input').value=page.slug||'';$('#page-bio-input').value=page.bio||'';$('#page-avatar-input').value=page.avatar_url||'';$('#page-theme-input').value=page.theme||'midnight';$('#page-blocks').innerHTML='';(page.blocks||[]).forEach(b=>addPageBlock(b.title,b.url));if(!(page.blocks||[]).length)addPageBlock();$('#page-editor-title').textContent='Edit your page';$('#page-publish-btn').textContent=page.published?'Save & publish changes':'Publish page →';setMessage($('#page-editor-message'),'');$('#page-editor-panel')?.scrollIntoView({behavior:'smooth',block:'start'});
+}
+async function loadPages(){
+ if(!currentUser)return;
+ if(planInfo.plan!=='pro'){updatePlanUI();return}
+ try{const data=await api({action:'page_list'});pageRecords=data.pages||[];renderPages()}catch(e){setMessage($('#page-editor-message'),e.message,true)}
+}
+function renderPages(){
+ const el=$('#pages-list');if(!pageRecords.length){el.innerHTML='<div class="empty-state">No pages yet. Create your first page.</div>';return}
+ el.innerHTML=pageRecords.map(p=>'<article class="page-list-item"><div><b>'+escapeHtml(p.title)+'</b><small>'+escapeHtml(pageUrl(p.slug))+'</small><span class="page-status '+(p.published?'published':'draft')+'">'+(p.published?'Published':'Draft')+'</span></div><div class="page-list-actions">'+(p.published?'<a href="'+escapeHtml(pageUrl(p.slug))+'" target="_blank" rel="noopener">View</a>':'')+'<button type="button" data-page-edit="'+escapeHtml(p.id)+'">Edit</button><button type="button" data-page-delete="'+escapeHtml(p.id)+'">Delete</button></div></article>').join('');
+ el.querySelectorAll('[data-page-edit]').forEach(b=>b.onclick=()=>editPage(pageRecords.find(p=>p.id===b.dataset.pageEdit)));
+ el.querySelectorAll('[data-page-delete]').forEach(b=>b.onclick=async()=>{if(!confirm('Delete this Link41 Page?'))return;try{await api({action:'page_delete',id:b.dataset.pageDelete});pageRecords=pageRecords.filter(p=>p.id!==b.dataset.pageDelete);renderPages();if(editingPage?.id===b.dataset.pageDelete)resetPageEditor();toast('Page deleted')}catch(e){toast(e.message)}});
+}
+function collectPage(){
+ const blocks=[...$('#page-blocks').querySelectorAll('.page-block-row')].map(r=>({title:r.querySelector('.page-block-title').value.trim(),url:r.querySelector('.page-block-url').value.trim()})).filter(b=>b.title||b.url);
+ return {id:$('#page-id').value||undefined,title:$('#page-title-input').value.trim(),slug:$('#page-slug-input').value.trim(),bio:$('#page-bio-input').value.trim(),avatar_url:$('#page-avatar-input').value.trim(),theme:$('#page-theme-input').value,blocks};
+}
+async function savePage(publish){
+ const data=collectPage(),msg=$('#page-editor-message'),btn=publish?$('#page-publish-btn'):$('#page-save-draft');
+ if(!data.title){setMessage(msg,'Enter a page title.',true);return}
+ if(!/^[A-Za-z0-9_-]{3,35}$/.test(data.slug)){setMessage(msg,'Page address must be 3–35 letters, numbers, dashes or underscores.',true);return}
+ if(data.blocks.length>30){setMessage(msg,'A page can contain up to 30 links.',true);return}
+ if(!data.blocks.length){setMessage(msg,'Add at least one link before saving.',true);return}
+ for(const b of data.blocks){if(!b.title||!/^https?:\/\//i.test(b.url)){setMessage(msg,'Each link needs button text and a valid http or https URL.',true);return}}
+ if(data.avatar_url&&!/^https?:\/\//i.test(data.avatar_url)){setMessage(msg,'Profile image must be an http or https URL.',true);return}
+ btn.disabled=true;const old=btn.textContent;btn.textContent='Saving…';
+ try{const result=await api({action:'page_save',...data,published:publish});editingPage=result.page;$('#page-id').value=result.page.id;await loadPages();setMessage(msg,publish?'Your page is published.':'Draft saved.');toast(publish?'Your Link41 Page is live':'Draft saved');if(publish)window.open(pageUrl(result.page.slug),'_blank','noopener')}catch(e){setMessage(msg,e.message||'Could not save your page.',true)}
+ finally{btn.disabled=false;btn.textContent=old}
+}
+$('#page-new-btn').onclick=()=>{resetPageEditor();$('#page-editor-title').scrollIntoView({behavior:'smooth',block:'start'})};
+$('#page-add-link').onclick=()=>addPageBlock();
+$('#page-save-draft').onclick=()=>savePage(false);
+$('#page-editor-form').addEventListener('submit',e=>{e.preventDefault();savePage(true)});
+$('#page-preview-btn').onclick=()=>{const p=collectPage();if(!p.title||!p.blocks.length){setMessage($('#page-editor-message'),'Add a title and at least one link to preview.',true);return}document.querySelector('.shell').classList.add('hidden');$('#public-page').classList.remove('hidden');renderPublicPage({...p,published:true},true);};
+async function renderPublicPage(page,preview=false){
+ const root=$('#public-page');const theme=page.theme||'midnight';root.className='public-page theme-'+theme;root.innerHTML='<main class="public-page-card">'+(page.avatar_url?'<img class="public-avatar" src="'+escapeHtml(page.avatar_url)+'" alt="" referrerpolicy="no-referrer">':'<div class="public-avatar public-avatar-fallback">41</div>')+'<h1>'+escapeHtml(page.title)+'</h1>'+(page.bio?'<p class="public-bio">'+escapeHtml(page.bio)+'</p>':'')+'<div class="public-page-links">'+(page.blocks||[]).map((b,i)=>'<a class="public-page-link" href="'+escapeHtml(b.url)+'" target="_blank" rel="noopener" data-page-click="'+i+'">'+escapeHtml(b.title)+' <span>↗</span></a>').join('')+'</div><small class="public-page-brand">Made with <b>Link41</b></small></main>';
+ root.querySelectorAll('[data-page-click]').forEach(a=>a.addEventListener('click',()=>{if(!preview&&page.slug)api({action:'page_click',slug:page.slug,index:Number(a.dataset.pageClick)}).catch(()=>{})}));if(preview){const back=document.createElement('button');back.className='public-preview-back';back.textContent='← Back to editor';back.onclick=()=>{root.classList.add('hidden');document.querySelector('.shell').classList.remove('hidden')};root.querySelector('.public-page-card').appendChild(back);}
+}
+async function loadPublicPage(){
+ const slug=new URLSearchParams(location.search).get('page');if(!slug)return false;
+ document.querySelector('.shell').classList.add('hidden');$('#public-page').classList.remove('hidden');$('#public-page').innerHTML='<div class="public-loading">Loading page…</div>';
+ try{const data=await api({action:'page_public_get',slug});await renderPublicPage(data.page)}catch(e){$('#public-page').innerHTML='<div class="public-not-found"><span>41</span><h1>Page not found</h1><p>This Link41 Page may have been unpublished or the address may be incorrect.</p><a href="'+(location.origin+(cfg.BASE_PATH||'')+'/')+'">Go to Link41</a></div>'}
+ return true;
+}
+
+loadPublicPage();
