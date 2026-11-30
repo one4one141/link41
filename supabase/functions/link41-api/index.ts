@@ -219,10 +219,10 @@ Deno.serve(async (req) => {
       }
       const published = body.published === true;
       const record = { user_id: user.id, slug, title, bio, avatar_url: avatar || null, theme, blocks: cleanBlocks, published, updated_at: new Date().toISOString() };
-      let query;
-      if (id) query = db.from("link41_pages").update(record).eq("id", id).eq("user_id", user.id).select("id,slug,title,bio,avatar_url,theme,blocks,published,page_views,created_at,updated_at").maybeSingle();
-      else query = db.from("link41_pages").insert(record).select("id,slug,title,bio,avatar_url,theme,blocks,published,page_views,created_at,updated_at").maybeSingle();
-      const { data, error } = await query;
+      const result = id
+        ? await db.from("link41_pages").update(record).eq("id", id).eq("user_id", user.id).select("id,slug,title,bio,avatar_url,theme,blocks,published,page_views,created_at,updated_at").maybeSingle()
+        : await db.from("link41_pages").insert(record).select("id,slug,title,bio,avatar_url,theme,blocks,published,page_views,created_at,updated_at").maybeSingle();
+      const { data, error } = result;
       if (error?.code === "23505") return reply({ error: "That page address is already in use. Choose another." }, 409);
       if (error) throw error;
       if (!data) return reply({ error: "Page not found." }, 404);
