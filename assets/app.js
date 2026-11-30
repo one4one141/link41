@@ -271,7 +271,7 @@ function renderQrSavedLinks(){
  if(!links.length){host.innerHTML='<div class="empty-state">You have no saved links yet. Create a short link first, or use the form above for a standalone QR code.</div>';return}
  host.innerHTML=links.slice(0,12).map(l=>'<article class="qr-saved-link"><div class="qr-saved-icon">↗</div><div><b>'+escapeHtml(l.slug)+'</b><span>'+escapeHtml(l.destination_url)+'</span></div><button type="button" data-qr="'+escapeHtml(l.slug)+'">Design QR →</button></article>').join('');
 }
-$('#qr-saved-links').addEventListener('click',e=>{const btn=e.target.closest('[data-qr]');if(btn)openQr(btn.dataset.qr)});
+const qrSavedLinks=$('#qr-saved-links');if(qrSavedLinks)qrSavedLinks.addEventListener('click',e=>{const btn=e.target.closest('[data-qr]');if(btn)openQr(btn.dataset.qr)});
 function openStandaloneQr(url,name){
  currentQrSlug=(name||'custom-qr').toLowerCase().replace(/[^a-z0-9_-]+/g,'-').replace(/^-+|-+$/g,'').slice(0,40)||'custom-qr';
  currentQrContent=url;currentQrDataUrl='';currentQrSvg='';currentQrLogo='';
