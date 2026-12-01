@@ -549,3 +549,29 @@ if(mobileMenuToggle){
   }
  }));
 }
+
+/* Global top-bar menu controller */
+(()=>{
+ const drawer=document.getElementById('workspace-drawer');
+ const backdrop=document.getElementById('navigation-backdrop');
+ const opener=document.getElementById('top-menu-button');
+ const closer=document.getElementById('drawer-close');
+ if(!drawer||!backdrop||!opener)return;
+ const close=()=>{
+  drawer.classList.remove('is-open');backdrop.classList.remove('is-visible');
+  document.body.classList.remove('navigation-open');
+  opener.setAttribute('aria-expanded','false');
+  opener.setAttribute('aria-label','Open navigation menu');
+ };
+ const open=()=>{
+  drawer.classList.add('is-open');backdrop.classList.add('is-visible');
+  document.body.classList.add('navigation-open');
+  opener.setAttribute('aria-expanded','true');
+  opener.setAttribute('aria-label','Close navigation menu');
+ };
+ opener.addEventListener('click',()=>drawer.classList.contains('is-open')?close():open());
+ closer?.addEventListener('click',close);
+ backdrop.addEventListener('click',close);
+ document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
+ drawer.querySelectorAll('.nav-item,.drawer-create').forEach(a=>a.addEventListener('click',close));
+})();
