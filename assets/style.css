@@ -930,3 +930,88 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
   }
   .modal { max-width: calc(100vw - 24px) !important; }
 }
+
+
+/* Link41 mobile navigation — intentional compact bottom dock */
+@media screen and (max-width: 1024px), screen and (max-device-width: 760px) {
+  .sidebar {
+    left: 10px !important;
+    right: 10px !important;
+    bottom: calc(9px + env(safe-area-inset-bottom)) !important;
+    width: auto !important;
+    padding: 9px 10px 10px !important;
+    border: 1px solid rgba(226,230,240,.95) !important;
+    border-radius: 20px !important;
+    background: rgba(255,255,255,.97) !important;
+    box-shadow: 0 8px 30px rgba(24,32,55,.13) !important;
+    -webkit-backdrop-filter: blur(18px) !important;
+    backdrop-filter: blur(18px) !important;
+  }
+  .sidebar nav {
+    display: grid !important;
+    width: 100% !important;
+    max-width: 460px !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    grid-template-rows: repeat(2, 52px) !important;
+    gap: 5px 7px !important;
+  }
+  .sidebar nav .nav-item {
+    position: relative !important;
+    display: flex !important;
+    height: 52px !important;
+    min-height: 52px !important;
+    padding: 5px 3px !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 3px !important;
+    border: 0 !important;
+    border-radius: 12px !important;
+    background: transparent !important;
+    color: #7c8799 !important;
+    line-height: 1 !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    transition: background .15s ease, color .15s ease !important;
+  }
+  .sidebar nav .nav-item.active {
+    background: #f0edff !important;
+    color: #6252df !important;
+  }
+  .sidebar nav .nav-item span {
+    display: block !important;
+    width: auto !important;
+    flex: 0 0 auto !important;
+    font-size: 19px !important;
+    line-height: 1 !important;
+  }
+  .sidebar nav .nav-item b {
+    display: block !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    font-size: 10px !important;
+    line-height: 1.15 !important;
+    font-weight: 700 !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+  }
+  .sidebar nav .nav-item .pro-feature-tag {
+    display: inline-block !important;
+    margin-left: 2px !important;
+    padding: 2px 4px !important;
+    border-radius: 4px !important;
+    font-size: 7px !important;
+    vertical-align: 1px !important;
+  }
+  .main, .shell.signed-in .main {
+    padding-bottom: calc(190px + env(safe-area-inset-bottom)) !important;
+  }
+}
+@media screen and (max-width: 380px) {
+  .sidebar { left: 7px !important; right: 7px !important; padding: 8px !important; }
+  .sidebar nav { gap: 4px !important; grid-template-rows: repeat(2, 49px) !important; }
+  .sidebar nav .nav-item { height: 49px !important; min-height: 49px !important; }
+  .sidebar nav .nav-item span { font-size: 18px !important; }
+  .sidebar nav .nav-item b { font-size: 9px !important; }
+}
