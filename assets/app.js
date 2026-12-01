@@ -177,29 +177,43 @@ function qrMatrix(url){
  let svgModules='',svgFinders='';
  const finderOrigins=[[0,0],[count-7,0],[0,count-7]];
  const inFinder=(r,c)=>finderOrigins.some(([fr,fc])=>r>=fr&&r<fr+7&&c>=fc&&c<fc+7);
- const drawFinderShape=(x,y,w,color,shape)=>{
-  ctx.fillStyle=color;
-  if(shape==='circle'){ctx.beginPath();ctx.arc(x+w/2,y+w/2,w/2,0,Math.PI*2);ctx.fill();return}
-  if(shape==='diamond'){ctx.beginPath();ctx.moveTo(x+w/2,y);ctx.lineTo(x+w,y+w/2);ctx.lineTo(x+w/2,y+w);ctx.lineTo(x,y+w/2);ctx.closePath();ctx.fill();return}
-  if(shape==='hexagon'){ctx.beginPath();ctx.moveTo(x+w*.25,y);ctx.lineTo(x+w*.75,y);ctx.lineTo(x+w,y+w*.5);ctx.lineTo(x+w*.75,y+w);ctx.lineTo(x+w*.25,y+w);ctx.lineTo(x,y+w*.5);ctx.closePath();ctx.fill();return}
-  if(shape==='squircle'){ctx.beginPath();ctx.roundRect(x,y,w,w,w*.32);ctx.fill();return}
-  if(shape==='rounded'){const radius=w*.18;ctx.beginPath();ctx.moveTo(x+radius,y);ctx.lineTo(x+w-radius,y);ctx.quadraticCurveTo(x+w,y,x+w,y+radius);ctx.lineTo(x+w,y+w-radius);ctx.quadraticCurveTo(x+w,y+w,x+w-radius,y+w);ctx.lineTo(x+radius,y+w);ctx.quadraticCurveTo(x,y+w,x,y+w-radius);ctx.lineTo(x,y+radius);ctx.quadraticCurveTo(x,y,x+radius,y);ctx.fill();return}
-  ctx.fillRect(x,y,w,w);
- };
- const drawFinder=(fr,fc)=>{
-  const x=(fc+quiet)*unit,y=(fr+quiet)*unit,u=unit;
-  drawFinderShape(x,y,7*u,cornerColor,cornerStyle);
-  drawFinderShape(x+u,y+u,5*u,bg,cornerStyle);
-  drawFinderShape(x+2*u,y+2*u,3*u,cornerColor,cornerStyle);
-  const sx=fc+quiet,sy=fr+quiet;
-  const svgShape=(xx,yy,ww,color)=>{
-   if(cornerStyle==='circle')return '<circle cx="'+(xx+ww/2)+'" cy="'+(yy+ww/2)+'" r="'+(ww/2)+'" fill="'+color+'"/>';
-   if(cornerStyle==='diamond')return '<path d="M'+(xx+ww/2)+' '+yy+'L'+(xx+ww)+' '+(yy+ww/2)+'L'+(xx+ww/2)+' '+(yy+ww)+'L'+xx+' '+(yy+ww/2)+'Z" fill="'+color+'"/>';
-   if(cornerStyle==='hexagon')return '<path d="M'+(xx+ww*.25)+' '+yy+'L'+(xx+ww*.75)+' '+yy+'L'+(xx+ww)+' '+(yy+ww/2)+'L'+(xx+ww*.75)+' '+(yy+ww)+'L'+(xx+ww*.25)+' '+(yy+ww)+'L'+xx+' '+(yy+ww/2)+'Z" fill="'+color+'"/>';
-   return '<rect x="'+xx+'" y="'+yy+'" width="'+ww+'" height="'+ww+'"'+(cornerStyle==='rounded'?' rx="'+(ww*.18)+'"':cornerStyle==='squircle'?' rx="'+(ww*.32)+'"':'')+' fill="'+color+'"/>';
+  // Matching finder geometry for PNG canvas and SVG exports; no Canvas roundRect dependency.
+  const drawFinderShape=(x,y,w,color,shape)=>{
+   ctx.fillStyle=color;ctx.beginPath();
+   if(shape==='circle'){ctx.arc(x+w/2,y+w/2,w/2,0,Math.PI*2);ctx.fill();return}
+   if(shape==='diamond'){ctx.moveTo(x+w/2,y);ctx.lineTo(x+w,y+w/2);ctx.lineTo(x+w/2,y+w);ctx.lineTo(x,y+w/2)}
+   else if(shape==='hexagon'){ctx.moveTo(x+w*.25,y);ctx.lineTo(x+w*.75,y);ctx.lineTo(x+w,y+w*.5);ctx.lineTo(x+w*.75,y+w);ctx.lineTo(x+w*.25,y+w);ctx.lineTo(x,y+w*.5)}
+   else if(shape==='squircle'){
+    ctx.moveTo(x+w*.28,y);ctx.lineTo(x+w*.72,y);
+    ctx.bezierCurveTo(x+w*.88,y,x+w,y+w*.12,x+w,y+w*.28);
+    ctx.lineTo(x+w,y+w*.72);ctx.bezierCurveTo(x+w,y+w*.88,x+w*.88,y+w,x+w*.72,y+w);
+    ctx.lineTo(x+w*.28,y+w);ctx.bezierCurveTo(x+w*.12,y+w,x,y+w*.88,x,y+w*.72);
+    ctx.lineTo(x,y+w*.28);ctx.bezierCurveTo(x,y+w*.12,x+w*.12,y,x+w*.28,y);
+   }else if(shape==='rounded'){
+    const r=w*.18;ctx.moveTo(x+r,y);ctx.lineTo(x+w-r,y);ctx.quadraticCurveTo(x+w,y,x+w,y+r);
+    ctx.lineTo(x+w,y+w-r);ctx.quadraticCurveTo(x+w,y+w,x+w-r,y+w);ctx.lineTo(x+r,y+w);
+    ctx.quadraticCurveTo(x,y+w,x,y+w-r);ctx.lineTo(x,y+r);ctx.quadraticCurveTo(x,y,x+r,y);
+   }else{ctx.rect(x,y,w,w)}
+   ctx.closePath();ctx.fill();
   };
-  svgFinders+=svgShape(sx,sy,7,cornerColor)+svgShape(sx+1,sy+1,5,bg)+svgShape(sx+2,sy+2,3,cornerColor);
- };
+  const finderSvgPath=(x,y,w,shape)=>{
+   if(shape==='hexagon')return 'M'+(x+w*.25)+' '+y+'L'+(x+w*.75)+' '+y+'L'+(x+w)+' '+(y+w*.5)+'L'+(x+w*.75)+' '+(y+w)+'L'+(x+w*.25)+' '+(y+w)+'L'+x+' '+(y+w*.5)+'Z';
+   if(shape==='diamond')return 'M'+(x+w*.5)+' '+y+'L'+(x+w)+' '+(y+w*.5)+'L'+(x+w*.5)+' '+(y+w)+'L'+x+' '+(y+w*.5)+'Z';
+   if(shape==='squircle')return 'M'+(x+w*.28)+' '+y+'L'+(x+w*.72)+' '+y+'C'+(x+w*.88)+' '+y+' '+(x+w)+' '+(y+w*.12)+' '+(x+w)+' '+(y+w*.28)+'L'+(x+w)+' '+(y+w*.72)+'C'+(x+w)+' '+(y+w*.88)+' '+(x+w*.88)+' '+(y+w)+' '+(x+w*.72)+' '+(y+w)+'L'+(x+w*.28)+' '+(y+w)+'C'+(x+w*.12)+' '+(y+w)+' '+x+' '+(y+w*.88)+' '+x+' '+(y+w*.72)+'L'+x+' '+(y+w*.28)+'C'+x+' '+(y+w*.12)+' '+(x+w*.12)+' '+y+' '+(x+w*.28)+' '+y+'Z';
+   if(shape==='rounded'){const r=w*.18;return 'M'+(x+r)+' '+y+'H'+(x+w-r)+'Q'+(x+w)+' '+y+' '+(x+w)+' '+(y+r)+'V'+(y+w-r)+'Q'+(x+w)+' '+(y+w)+' '+(x+w-r)+' '+(y+w)+'H'+(x+r)+'Q'+x+' '+(y+w)+' '+x+' '+(y+w-r)+'V'+(y+r)+'Q'+x+' '+y+' '+(x+r)+' '+y+'Z'}
+   return 'M'+x+' '+y+'H'+(x+w)+'V'+(y+w)+'H'+x+'Z';
+  };
+  const drawFinder=(fr,fc)=>{
+   const x=(fc+quiet)*unit,y=(fr+quiet)*unit,u=unit;
+   drawFinderShape(x,y,7*u,cornerColor,cornerStyle);
+   drawFinderShape(x+u,y+u,5*u,bg,cornerStyle);
+   drawFinderShape(x+2*u,y+2*u,3*u,cornerColor,cornerStyle);
+   const sx=fc+quiet,sy=fr+quiet;
+   const svgShape=(xx,yy,ww,color)=>cornerStyle==='circle'
+    ? '<circle cx="'+(xx+ww/2)+'" cy="'+(yy+ww/2)+'" r="'+(ww/2)+'" fill="'+color+'"/>'
+    : '<path d="'+finderSvgPath(xx,yy,ww,cornerStyle)+'" fill="'+color+'"/>';
+   svgFinders+=svgShape(sx,sy,7,cornerColor)+svgShape(sx+1,sy+1,5,bg)+svgShape(sx+2,sy+2,3,cornerColor);
+  };
  const inLogoClearance=(r,c)=>{
   if(!currentQrLogo)return false;
   const cx=(c+quiet+.5)/total*100,cy=(r+quiet+.5)/total*100;
