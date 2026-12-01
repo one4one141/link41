@@ -530,3 +530,22 @@ async function loadPublicPage(){
 }
 
 loadPublicPage();
+
+/* Collapsible mobile workspace navigation */
+const mobileMenuToggle=$('#mobile-menu-toggle');
+if(mobileMenuToggle){
+ mobileMenuToggle.addEventListener('click',()=>{
+  const expanded=document.querySelector('.sidebar').classList.toggle('mobile-menu-expanded');
+  mobileMenuToggle.setAttribute('aria-expanded',String(expanded));
+  mobileMenuToggle.querySelector('.mobile-menu-label').textContent=expanded?'Close':'Menu';
+  mobileMenuToggle.querySelector('.mobile-menu-chevron').textContent=expanded?'⌄':'⌃';
+ });
+ document.querySelectorAll('.nav-item').forEach(a=>a.addEventListener('click',()=>{
+  if(window.matchMedia('(max-width: 1024px)').matches || window.matchMedia('(max-device-width: 760px)').matches){
+   document.querySelector('.sidebar').classList.remove('mobile-menu-expanded');
+   mobileMenuToggle.setAttribute('aria-expanded','false');
+   mobileMenuToggle.querySelector('.mobile-menu-label').textContent='Menu';
+   mobileMenuToggle.querySelector('.mobile-menu-chevron').textContent='⌃';
+  }
+ }));
+}
